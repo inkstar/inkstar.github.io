@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="拖动定点、旋转直线，探索过一点的直线与双曲线的0、1、2个交点，辨析切线与平行于渐近线的特殊情况。">
+  <title>一条直线，几个交点？ · 双曲线交互实验室 | Inkstar</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="math.js"></script><script defer src="app.js"></script>
+</head>
+<body>
+  <header class="topbar"><a href="/" class="brand">INKSTAR <span>/ 数学实验室</span></a><div class="top-actions"><button id="lesson" type="button">专注演示</button><button id="fullscreen" type="button">全屏</button></div></header>
+  <main>
+    <section class="intro"><div><p class="eyebrow">解析几何 · 双曲线</p><h1>一条直线，<em>几个交点？</em></h1><p class="subtitle">固定一个点，让直线转起来。看清 0、1、2 个交点背后的不同原因。</p></div><a href="#classification" class="text-link">查看完整分类 <span>↓</span></a></section>
+    <section class="lab" aria-label="双曲线交点动态实验室">
+      <div class="graph-card">
+        <div class="graph-top"><div class="formula"><span class="fraction"><span>x²</span><span id="aSquare">4</span></span> − <span class="fraction"><span>y²</span><span id="bSquare">2.25</span></span> = 1</div><span class="live-tag">实时联动</span></div>
+        <div class="plot-wrap" id="plotWrap">
+          <svg id="plot" viewBox="0 0 900 650" role="img" aria-label="双曲线、过定点的直线及交点动态图。拖动橙色定点，或拖动画布旋转直线。"><defs><clipPath id="plotClip"><rect x="28" y="20" width="844" height="610" rx="8"/></clipPath></defs><g clip-path="url(#plotClip)"><g id="grid"></g><g id="asymptotes"></g><g id="curve"></g><g id="line"></g><g id="intersections"></g><g id="point"></g></g></svg>
+          <div class="count-card"><span>当前交点数</span><strong id="count">2</strong><span id="kind">相交于两点</span></div>
+          <div class="plot-tools"><button id="zoomOut" aria-label="缩小视图" title="缩小视图">−</button><button id="zoomIn" aria-label="放大视图" title="放大视图">+</button><button id="fit" title="显示全部交点">显示全部</button></div>
+        </div>
+        <div class="graph-bottom"><div class="legend"><span><i class="swatch curve"></i>双曲线</span><span><i class="swatch line"></i>直线 l</span><span><i class="swatch dashed"></i>渐近线</span><span><i class="dot"></i>定点 P</span></div><p id="offscreen">拖动 P 改变位置，拖动画布旋转直线</p></div>
+      </div>
+      <aside class="controls">
+        <div class="control-block"><div class="section-label"><span class="step">01</span><h2>选择定点的位置</h2></div><div class="presets" id="presets"><button data-case="between" class="active">两支之间</button><button data-case="branch">开口内部</button><button data-case="curve">双曲线上</button><button data-case="asymptote">渐近线上</button><button data-case="center">中心 O</button></div><div class="coordinate-row"><label>x₀ <input id="px" type="number" value="0" step="any" min="-12" max="12"></label><label>y₀ <input id="py" type="number" value="1.35" step="any" min="-12" max="12"></label></div><p class="point-description" id="pointDescription"></p></div>
+        <div class="control-block"><div class="section-label"><span class="step">02</span><h2>旋转过点 P 的直线</h2><output id="angleValue">0°</output></div><input id="angle" type="range" min="0" max="180" value="0" step="0.1" aria-label="直线倾斜角"><div class="range-labels"><span>0°</span><span>90° · 竖直</span><span>180°</span></div><div class="play-row"><button id="play" class="primary" aria-pressed="false"><span>▶</span> 自动旋转</button><label class="speed-label">速度 <select id="speed" aria-label="旋转速度"><option value="6">慢速</option><option value="15" selected>适中</option><option value="30">快速</option></select></label></div><p class="micro">连续旋转可能掠过特殊角度，点击下方按钮可精确定位。</p></div>
+        <div class="control-block"><div class="section-label"><span class="step">03</span><h2>观察关键情形</h2></div><div class="specials" id="specials"></div><div class="finding" id="finding"><strong id="findingTitle"></strong><p id="findingText"></p></div></div>
+        <details class="parameters"><summary>调整双曲线与辅助显示</summary><div class="coordinate-row"><label>a <input id="paramA" type="number" min="0.5" max="5" step="0.1" value="2"></label><label>b <input id="paramB" type="number" min="0.5" max="5" step="0.1" value="1.5"></label></div><label class="check"><input id="showAsymptotes" type="checkbox" checked> 显示渐近线</label><label class="check"><input id="showCoords" type="checkbox" checked> 显示交点坐标</label><button id="reset" class="reset">重置实验</button></details>
+      </aside>
+    </section>
+    <section class="results"><div><p class="eyebrow">现在发生了什么</p><h2 id="resultTitle">两个交点</h2><p id="lineEquation" class="math-text"></p></div><div class="intersection-list" id="intersectionList" aria-live="polite" aria-atomic="true"></div></section>
+    <section class="classification" id="classification"><div class="section-heading"><div><p class="eyebrow">从一个例子，到所有情况</p><h2>点的位置，决定了哪些交点数可能出现</h2></div><span class="pill">点击一行，立即演示</span></div><p class="table-intro">记 S = x₀²/a² − y₀²/b²。表中统计直线转遍所有方向时，<strong>可能出现的不同交点数</strong>；重合的两个根只算一个交点。</p><div class="table-scroll"><table><thead><tr><th>定点 P 的位置</th><th>可能的交点数</th><th>只有 1 个交点的原因</th><th>观察提示</th></tr></thead><tbody id="caseTable"></tbody></table></div><div class="takeaways"><article><span>01</span><h3>一个交点，不一定相切</h3><p>直线平行于渐近线、但不与它重合时，联立方程降为一次，也恰有一个交点。</p></article><article><span>02</span><h3>平行于渐近线，要分两种</h3><p>与渐近线重合：没有交点。仅平行而不重合：恰有一个交点。</p></article><article><span>03</span><h3>过中心，永远不会只有一个</h3><p>中心对称让交点成对出现；渐近线方向没有交点，其余方向可能有两个或没有。</p></article></div></section>
+    <section class="algebra"><details id="derivation"><summary><span>用方程解释图形</span><span class="micro">先看是否降次，再看判别式 ＋</span></summary><div class="derivation-body"><p>为了包含竖直直线，用参数方程表示：<span class="math-text">x = x₀ + t cos θ，y = y₀ + t sin θ</span>。每个实数 t 对应直线上唯一一点。</p><div class="equation-highlight">A t² + B t + C = 0</div><div class="coefficient-grid"><div><b>A</b><span>cos²θ / a² − sin²θ / b²</span><output id="coefA"></output></div><div><b>B</b><span>2(x₀ cosθ / a² − y₀ sinθ / b²)</span><output id="coefB"></output></div><div><b>C</b><span>x₀² / a² − y₀² / b² − 1</span><output id="coefC"></output></div></div><div class="decision-grid"><div><h3>① A ≠ 0：二次方程</h3><p>Δ = B² − 4AC</p><p>Δ &gt; 0 → 2 个；Δ = 0 → 1 个（相切）；Δ &lt; 0 → 0 个。</p></div><div><h3>② A = 0：方向平行于渐近线</h3><p>B ≠ 0 → 一次方程，1 个交点。</p><p>B = 0 → 此时 C = −1，方程无解，直线就是渐近线。</p></div></div><p id="algebraConclusion" class="algebra-conclusion"></p><p class="micro">显示数值为近似值；精确特殊情形请使用“关键情形”按钮定位。交点数按整条无限长直线计算，与当前视窗大小无关。</p></div></details></section>
+    <footer><span>INKSTAR · 让数学可以被看见</span><a href="/">返回网站首页 ↗</a></footer>
+  </main>
+</body></html>
