@@ -3,15 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="description" content="两异面直线成 60°，过空间一点 P 与它们都成 θ 角的直线有且仅有两条时 θ 的取值范围。含 3D SVG 动画、双锥面交线可视化与数量分布尺。">
+  <meta name="description" content="两异面直线成 α°，过空间一点 P 与它们都成 θ 角的直线有且仅有 n 条时 θ 的取值范围。3D SVG 动画演示两个半顶角为 θ 的圆锥面如何相交，α、θ、n 均可实时调节。">
   <title>异面直线成 θ 角的直线有几条 · 空间方向实验室 | Inkstar Lab</title>
-  <script>
-    window.MathJax = {
-      tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$']] },
-      svg: { fontCache: 'global' }
-    };
-  </script>
-  <script defer src="../js/tex-svg.js"></script>
   <style>
     :root{
       --bg:#070c18; --panel:#0d1526; --line:#1e2d47;
@@ -34,6 +27,16 @@
     button{cursor:pointer}
     .wrap{max-width:1320px;margin:0 auto;padding:0 20px}
 
+    /* 预排版数学：与正文同字号，Georgia 斜体，向量用粗斜体 */
+    .m{font-family:Georgia,"Times New Roman",serif;font-style:italic;white-space:nowrap}
+    .m b{font-style:italic;font-weight:700}
+    .m .up{font-style:normal}
+    .frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 .28em;font-size:.9em;line-height:1.3}
+    .frac>span:first-child{border-bottom:1px solid currentColor;padding:0 .35em}
+    .frac>span:last-child{padding-top:.06em}
+    .vec{position:relative;display:inline-block;font-style:italic;font-weight:700}
+    .vec::after{content:"\2192";position:absolute;left:50%;transform:translateX(-50%);top:-.62em;font-size:.62em;font-style:normal;opacity:.85}
+
     .topbar{
       position:sticky;top:0;z-index:40;backdrop-filter:blur(14px);
       background:rgba(7,12,24,.82);border-bottom:1px solid rgba(30,45,71,.9);
@@ -53,9 +56,9 @@
     }
     .top-actions a:hover{color:var(--ink);border-color:#33456b;background:rgba(56,189,248,.08)}
 
-    .hero{padding:44px 0 26px;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:34px;align-items:start}
+    .hero{padding:44px 0 26px;display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:34px;align-items:start}
     .eyebrow{font-size:12px;letter-spacing:3px;color:var(--sky);font-weight:700;margin:0 0 12px}
-    h1{font-size:clamp(27px,3.4vw,40px);line-height:1.3;margin:0 0 16px;letter-spacing:-.6px}
+    h1{font-size:clamp(26px,3.2vw,38px);line-height:1.3;margin:0 0 16px;letter-spacing:-.6px}
     h1 em{font-style:normal;background:linear-gradient(100deg,var(--sky),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
     .lead{color:var(--muted);font-size:15px;max-width:760px;margin:0 0 18px}
     .lead strong{color:#dbe6f7}
@@ -63,11 +66,12 @@
       border:1px solid var(--line);border-left:3px solid var(--sky);border-radius:12px;
       background:linear-gradient(180deg,rgba(17,28,49,.9),rgba(13,21,38,.75));padding:18px 20px;
     }
-    .qbox p{margin:0;font-size:15px;color:#d7e3f7}
+    .qbox p{margin:0;font-size:15px;color:#d7e3f7;line-height:2}
     .qbox .fill{
-      display:inline-block;min-width:150px;border-bottom:2px dashed rgba(167,139,250,.7);
-      text-align:center;font-weight:700;color:var(--violet);
+      display:inline-block;min-width:210px;border-bottom:2px dashed rgba(167,139,250,.7);
+      text-align:center;font-weight:700;color:#c4b5fd;
     }
+    .qbox .var{color:#fff;font-weight:700;font-family:Georgia,"Times New Roman",serif;font-style:italic}
     .answer-card{
       border:1px solid rgba(52,211,153,.35);border-radius:16px;padding:22px;
       background:linear-gradient(160deg,rgba(52,211,153,.13),rgba(13,21,38,.9));
@@ -75,7 +79,7 @@
     }
     .answer-card h2{font-size:13px;letter-spacing:2px;color:var(--emerald);margin:0 0 12px;font-weight:700}
     .answer-card .big{
-      font:700 30px/1.25 Georgia,"Times New Roman",serif;color:#fff;letter-spacing:.5px;margin:0 0 8px;
+      font:700 27px/1.3 Georgia,"Times New Roman",serif;color:#fff;letter-spacing:.4px;margin:0 0 8px;
     }
     .answer-card p{font-size:12.5px;color:var(--muted);margin:0 0 10px}
     .answer-card .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
@@ -85,13 +89,13 @@
     }
     .chip.ok{border-color:rgba(52,211,153,.45);color:var(--emerald)}
 
-    .lab{display:grid;grid-template-columns:minmax(0,1fr) 336px;gap:20px;align-items:start;padding-bottom:12px}
+    .lab{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start;padding-bottom:12px}
     .lab>*{min-width:0}
     .card{border:1px solid var(--line);border-radius:16px;background:rgba(13,21,38,.82);overflow:hidden}
     .stage{position:relative;background:radial-gradient(900px 520px at 50% 40%,rgba(56,189,248,.07),transparent 70%),#080e1b}
     #scene{display:block;width:100%;height:auto;touch-action:none;cursor:grab}
     #scene:active{cursor:grabbing}
-    .hud{position:absolute;left:16px;top:16px;display:flex;gap:10px;align-items:stretch;pointer-events:none}
+    .hud{position:absolute;left:16px;top:16px;display:flex;gap:10px;align-items:stretch;pointer-events:none;flex-wrap:wrap}
     .hud .card{
       background:rgba(8,14,27,.86);border:1px solid var(--line);border-radius:12px;padding:9px 14px;
       backdrop-filter:blur(8px);
@@ -122,11 +126,21 @@
     }
     .panel h3::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--sky)}
     .block+.block{border-top:1px solid var(--line);margin-top:18px;padding-top:16px}
-    .theta-row{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:6px;gap:10px}
-    .theta-row b{font:700 26px/1 Georgia,serif;color:var(--sky);font-variant-numeric:tabular-nums}
-    .theta-row small{font-size:11px;color:var(--muted)}
-    input[type=range]{width:100%;height:22px;margin:2px 0 6px;accent-color:var(--sky);cursor:pointer;background:transparent}
+    .ctl-label{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:4px}
+    .ctl-label span{font-size:12.5px;color:#c6d4e8}
+    .ctl-label b{font:700 19px/1 Georgia,serif;font-variant-numeric:tabular-nums}
+    .ctl-label b.amber{color:var(--amber)}
+    .ctl-label b.violet{color:var(--violet)}
+    input[type=range]{width:100%;height:22px;margin:2px 0 4px;accent-color:var(--sky);cursor:pointer;background:transparent}
+    input[type=range].amber{accent-color:var(--amber)}
     .scale-row{display:flex;justify-content:space-between;font-size:10.5px;color:#6d7f9d}
+    .seg{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:10px}
+    .seg button{
+      font-size:12px;padding:8px 2px;border-radius:9px;border:1px solid var(--line);
+      background:rgba(255,255,255,.02);color:var(--muted);transition:.15s
+    }
+    .seg button:hover{color:var(--ink);border-color:#33456b}
+    .seg button.on{background:rgba(52,211,153,.16);border-color:rgba(52,211,153,.55);color:#6ee7b7;font-weight:700}
     .presets{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:12px}
     .presets button{
       font-size:12px;padding:8px 4px;border-radius:9px;border:1px solid var(--line);
@@ -149,7 +163,7 @@
     .switch{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);margin-top:9px;cursor:pointer}
     .switch input{accent-color:var(--sky);width:15px;height:15px}
     .status{
-      margin-top:14px;border-radius:11px;padding:12px 14px;font-size:12.5px;line-height:1.75;
+      margin-top:14px;border-radius:11px;padding:12px 14px;font-size:12.5px;line-height:1.8;
       border:1px solid var(--line);background:rgba(255,255,255,.02);color:#cddcf2
     }
     .status b{color:#fff}
@@ -159,6 +173,7 @@
     }
     .status .tag.ok{background:rgba(52,211,153,.16);border-color:rgba(52,211,153,.45);color:var(--emerald)}
     .status .tag.warn{background:rgba(251,113,133,.14);border-color:rgba(251,113,133,.42);color:#fda4af}
+    .status .hint{margin:8px 0 0;font-size:11.5px;color:#7f91ad}
 
     .ruler{margin:4px 0 20px;padding:18px 20px 10px}
     .ruler h2{font-size:17px;margin:0 0 4px}
@@ -177,16 +192,18 @@
     td:first-child{font-weight:700;color:#fff;white-space:nowrap}
     tr.hit td{background:rgba(52,211,153,.09)}
     tr.hit td:first-child{color:var(--emerald)}
+    tbody tr{cursor:pointer}
+    tbody tr:hover td{background:rgba(56,189,248,.07)}
     .num{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:7px;background:rgba(255,255,255,.05);color:var(--sky);font-weight:700;margin-right:8px}
     .proof{padding:22px 24px}
     .proof h2{font-size:17px;margin:0 0 10px}
     .proof p{font-size:13.5px;color:#c2d1e6;margin:0 0 10px}
     .proof ol{margin:0 0 12px;padding-left:20px;font-size:13.5px;color:#c2d1e6}
-    .proof li{margin-bottom:8px}
+    .proof li{margin-bottom:9px}
     .proof strong{color:#fff}
     .eq{
       text-align:center;background:rgba(56,189,248,.06);border:1px solid rgba(56,189,248,.2);
-      border-radius:10px;padding:12px 14px;margin:12px 0;overflow-x:auto
+      border-radius:10px;padding:14px;margin:12px 0;font-size:16px;overflow-x:auto
     }
     .tips{display:grid;gap:10px;margin-top:14px}
     .tip{border-left:3px solid var(--violet);background:rgba(167,139,250,.08);border-radius:0 9px 9px 0;padding:10px 13px;font-size:12.5px;color:#cfd9ee}
@@ -205,6 +222,7 @@
       .presets{grid-template-columns:repeat(2,1fr)}
       #scene text{font-size:23px}
       #rulerSvg text{font-size:14px}
+      .answer-card .big{font-size:22px}
     }
     @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
   </style>
@@ -223,28 +241,25 @@
         <p class="eyebrow">立体几何 · 空间向量 · 方向计数</p>
         <h1>异面直线成 <em>&theta;</em> 角的直线<br>到底有几条？</h1>
         <p class="lead">
-          两异面直线所成的角为 $60^\circ$。过空间一点 $P$，作与这两条异面直线都成 $\theta$ 角的直线。
-          当这样的直线<strong>有且仅有两条</strong>时，$\theta$ 的取值范围是什么？
+          两异面直线所成的角为 <span class="var" id="leadAlpha">60&deg;</span>。过空间一点 <span class="var">P</span>，作与这两条异面直线都成
+          <span class="var">&theta;</span> 角的直线。当这样的直线<strong>有且仅有 <span id="leadN">2</span> 条</strong>时，
+          <span class="var">&theta;</span> 的取值范围是什么？
           拖动下面的滑块，看两个圆锥面如何相交、生出又合并。
         </p>
         <div class="qbox">
           <p>
-            若两异面直线成 $60^\circ$，且过空间一点 $P$ 与这两条异面直线成 $\theta$ 角的直线有且仅有两条，
-            则 $\theta$ 的取值范围是 <span class="fill">$30^\circ&lt;\theta&lt;60^\circ$</span>（答案用角度制表示）。
+            若两异面直线成 <span class="var" id="qAlpha">60&deg;</span>，且过空间一点
+            <span class="var">P</span> 与这两条异面直线成 <span class="var">&theta;</span> 角的直线有且仅有
+            <span class="var" id="qN">2</span> 条，则 <span class="var">&theta;</span> 的取值范围是
+            <span class="fill m" id="qAnswer">(30&deg;, 60&deg;)</span>（答案用角度制表示）。
           </p>
         </div>
       </div>
       <div class="answer-card">
         <h2>结论</h2>
-        <p class="big">30&deg; &lt; &theta; &lt; 60&deg;</p>
-        <p>关键在于：方向向量要同时落在两个半顶角为 $\theta$ 的圆锥面上，而两锥面的公共母线条数会随 $\theta$ 变化。</p>
-        <div class="chips">
-          <span class="chip">&theta;&lt;30&deg;：0 条</span>
-          <span class="chip">&theta;=30&deg;：1 条</span>
-          <span class="chip ok">30&deg;&lt;&theta;&lt;60&deg;：2 条</span>
-          <span class="chip">&theta;=60&deg;：3 条</span>
-          <span class="chip">60&deg;&lt;&theta;&lt;90&deg;：4 条</span>
-        </div>
+        <p class="big m" id="answerBig">(30&deg;, 60&deg;)</p>
+        <p id="answerNote">关键在于：方向向量要同时落在两个半顶角为 &theta; 的圆锥面上，而两锥面的公共母线条数会随 &theta; 变化。</p>
+        <div class="chips" id="answerChips"></div>
       </div>
     </section>
 
@@ -255,36 +270,50 @@
             <g id="sceneRoot"></g>
           </svg>
           <div class="hud">
+            <div class="card stat"><small>异面直线夹角 &alpha;</small><b id="hudAlpha">60&deg;</b></div>
             <div class="card stat theta"><small>&theta;</small><b id="hudTheta">6.0&deg;</b></div>
             <div class="card stat count"><small>符合条件的直线</small><b id="hudCount">0 条</b></div>
           </div>
           <div class="stage-note" id="stageNote">拖动画布旋转视角 · 滚轮缩放</div>
         </div>
         <div class="legend">
-          <span><i class="swatch" style="border-color:#38bdf8"></i>直线 a（方向 u）</span>
-          <span><i class="swatch" style="border-color:#fbbf24"></i>直线 b（方向 v）</span>
+          <span><i class="swatch" style="border-color:#38bdf8"></i>直线 a（方向 <span class="m"><b>u</b></span>）</span>
+          <span><i class="swatch" style="border-color:#fbbf24"></i>直线 b（方向 <span class="m"><b>v</b></span>）</span>
           <span><i class="swatch dash" style="border-color:#7b8db0"></i>公垂线 / 方向参考线</span>
-          <span><i class="swatch" style="border-color:#e879f9"></i>候选直线 m</span>
-          <span><i class="swatch" style="border-color:#38bdf8;opacity:.5"></i>以 u 为轴的圆锥面</span>
-          <span><i class="swatch" style="border-color:#fbbf24;opacity:.5"></i>以 v 为轴的圆锥面</span>
-          <span><i class="swatch dot"></i>点 P</span>
+          <span><i class="swatch" style="border-color:#e879f9"></i>候选直线 <span class="m"><b>m</b></span></span>
+          <span><i class="swatch" style="border-color:#38bdf8;opacity:.5"></i>以 <span class="m"><b>u</b></span> 为轴的圆锥面</span>
+          <span><i class="swatch" style="border-color:#fbbf24;opacity:.5"></i>以 <span class="m"><b>v</b></span> 为轴的圆锥面</span>
+          <span><i class="swatch dot"></i>点 <span class="m"><b>P</b></span></span>
         </div>
       </div>
 
       <aside class="card panel">
         <div class="block">
-          <h3>调节 &theta;</h3>
-          <div class="theta-row"><b id="thetaBig">6.0&deg;</b><small>与两条异面直线所成的角</small></div>
+          <h3>① 异面直线夹角 &alpha;</h3>
+          <div class="ctl-label"><span>两条异面直线所成的角</span><b class="amber" id="alphaBig">60.0&deg;</b></div>
+          <input id="alpha" class="amber" type="range" min="5" max="90" step="0.5" value="60" aria-label="异面直线夹角 alpha">
+          <div class="scale-row"><span>5&deg;</span><span>45&deg;</span><span>90&deg;</span></div>
+          <p class="hint" id="alphaHint">临界角 &alpha;/2 = 30.0&deg;，90&deg;&minus;&alpha;/2 = 60.0&deg;</p>
+        </div>
+
+        <div class="block">
+          <h3>② 题目要求的直线条数</h3>
+          <div class="seg" id="segN">
+            <button data-n="0">0 条</button>
+            <button data-n="1">1 条</button>
+            <button data-n="2" class="on">2 条</button>
+            <button data-n="3">3 条</button>
+            <button data-n="4">4 条</button>
+          </div>
+          <p class="hint" id="nHint">当前取 2 条。</p>
+        </div>
+
+        <div class="block">
+          <h3>③ 题目中给的夹角 &theta;</h3>
+          <div class="ctl-label"><span>与两条异面直线所成的角</span><b id="thetaBig">6.0&deg;</b></div>
           <input id="theta" type="range" min="0" max="90" step="0.1" value="6" aria-label="角度 theta">
           <div class="scale-row"><span>0&deg;</span><span>30&deg;</span><span>45&deg;</span><span>60&deg;</span><span>90&deg;</span></div>
-          <div class="presets" id="presets">
-            <button data-t="20">20&deg;</button>
-            <button data-t="30">30&deg;</button>
-            <button data-t="45">45&deg;</button>
-            <button data-t="60">60&deg;</button>
-            <button data-t="75">75&deg;</button>
-            <button data-t="89">89&deg;</button>
-          </div>
+          <div class="presets" id="presets"></div>
           <div class="row">
             <button class="btn primary" id="play" aria-pressed="true">&#10073;&#10073; 暂停扫描</button>
             <select id="speed" aria-label="扫描速度">
@@ -309,6 +338,7 @@
             <span class="tag" id="statusTag">两锥面分离</span>
             <b id="statusTitle">0 条</b>
             <p id="statusText">两个圆锥面还没有相交。</p>
+            <p class="hint" id="statusHint"></p>
           </div>
         </div>
       </aside>
@@ -316,8 +346,8 @@
 
     <section class="card ruler">
       <h2>条数分布尺：&theta; 从 0&deg; 扫到 90&deg;</h2>
-      <p>两个锥面的公共母线条数随半顶角 &theta; 变化。绿色区间正是题目要求的"有且仅有两条"。</p>
-      <svg id="rulerSvg" viewBox="0 0 900 175" role="img" aria-label="theta 从 0 度到 90 度的直线条数分布尺">
+      <p>两个锥面的公共母线条数随半顶角 &theta; 变化，分界点由 &alpha; 决定。绿色区间是题目所要求的“有且仅有 n 条”。</p>
+      <svg id="rulerSvg" viewBox="0 0 900 180" role="img" aria-label="theta 从 0 度到 90 度的直线条数分布尺">
         <g id="rulerRoot"></g>
       </svg>
     </section>
@@ -326,47 +356,48 @@
       <div class="card table-wrap">
         <table id="regimeTable">
           <thead><tr><th>&theta; 的范围</th><th>条数</th><th>为什么</th></tr></thead>
-          <tbody>
-            <tr data-key="0"><td>0&deg; &le; &theta; &lt; 30&deg;</td><td><span class="num">0</span>条</td><td>两个锥面分离，公共母线不存在。</td></tr>
-            <tr data-key="30"><td>&theta; = 30&deg;</td><td><span class="num">1</span>条</td><td>以 u 为轴的锥面恰好与以 v 为轴的锥面相切，只有一条公共母线（内切）。</td></tr>
-            <tr data-key="45"><td>30&deg; &lt; &theta; &lt; 60&deg;</td><td><span class="num">2</span>条</td><td>两个锥面相交于两条母线，恰好对应两条候选直线。</td></tr>
-            <tr data-key="60"><td>&theta; = 60&deg;</td><td><span class="num">3</span>条</td><td>另一侧的一组锥面也开始相切，多出第三条直线。</td></tr>
-            <tr data-key="75"><td>60&deg; &lt; &theta; &lt; 90&deg;</td><td><span class="num">4</span>条</td><td>四组锥面两两相交，共四条母线。</td></tr>
-            <tr data-key="90"><td>&theta; = 90&deg;</td><td><span class="num">1</span>条</td><td>退化为公垂线方向，只有 1 条。</td></tr>
-          </tbody>
+          <tbody id="regimeBody"></tbody>
         </table>
       </div>
 
       <div class="card proof">
-        <h2>向量推导：为什么是 $30^\circ&lt;\theta&lt;60^\circ$</h2>
+        <h2>向量推导：为什么临界点是 &alpha;/2 与 90&deg;&minus;&alpha;/2</h2>
         <p>
-          设两直线的单位方向向量为 $\vec u,\vec v$，则 $\vec u\cdot\vec v=\cos 60^\circ=\tfrac12$。
-          过 $P$ 的直线方向记为 $\vec w$（单位向量），条件即
+          设两直线的单位方向向量为 <span class="m"><b>u</b></span>、<span class="m"><b>v</b></span>，则
+          <span class="m"><b>u</b>·<b>v</b> = cos &alpha;</span>。过 <span class="m"><b>P</b></span> 的直线方向记为单位向量
+          <span class="m"><b>w</b></span>，条件即
         </p>
-        <div class="eq">$$|\vec w\cdot\vec u|=|\vec w\cdot\vec v|=\cos\theta$$</div>
+        <div class="eq m">|<b>w</b>·<b>u</b>| = |<b>w</b>·<b>v</b>| = cos &theta;</div>
         <p>
-          令 $\vec e=\dfrac{\vec u+\vec v}{\sqrt3}$，$\vec n=\vec u-\vec v$，$\vec p=\dfrac{\vec u\times\vec v}{|\vec u\times\vec v|}$，
-          则 $\vec e,\vec n,\vec p$ 两两正交，且
-          $\vec e\cdot\vec u=\tfrac{\sqrt3}{2}$，$\vec n\cdot\vec u=\tfrac12$，$\vec e\cdot\vec n=0$。
+          令 <span class="m"><b>e</b> = (<b>u</b>+<b>v</b>) / (2cos(&alpha;/2))</span>，
+          <span class="m"><b>n</b> = (<b>u</b>&minus;<b>v</b>) / (2sin(&alpha;/2))</span>，
+          <span class="m"><b>p</b> = (<b>u</b>×<b>v</b>) / |<b>u</b>×<b>v</b>|</span>，
+          则 <span class="m"><b>e</b></span>、<span class="m"><b>n</b></span>、<span class="m"><b>p</b></span> 两两正交，且
+          <span class="m"><b>e</b>·<b>u</b> = cos(&alpha;/2)</span>，<span class="m"><b>n</b>·<b>u</b> = sin(&alpha;/2)</span>。
         </p>
         <ol>
           <li>
-            若 $\vec w\cdot\vec u=\vec w\cdot\vec v=\cos\theta$，则 $\vec w\cdot\vec n=0$，写
-            $\vec w=t\vec e+s\vec p$，得 $t=\dfrac{2\cos\theta}{\sqrt3}$，$s=\pm\sqrt{1-t^2}$。
-            要求 $t\le 1$，即 $\cos\theta\le\tfrac{\sqrt3}{2}$，也就是 $\theta\ge 30^\circ$；
-            此时 $s&gt;0$ 对应 <strong>2 条</strong>直线，$s=0$（即 $\theta=30^\circ$）只对应 1 条。
+            若 <span class="m"><b>w</b>·<b>u</b> = <b>w</b>·<b>v</b> = cos &theta;</span>，则
+            <span class="m"><b>w</b>·<b>n</b> = 0</span>，写 <span class="m"><b>w</b> = t<b>e</b> + s<b>p</b></span>，得
+            <span class="m">t = cos &theta; / cos(&alpha;/2)</span>，<span class="m">s = &plusmn;√(1&minus;t&sup2;)</span>。
+            要求 <span class="m">t &le; 1</span>，即 <span class="m">&theta; &ge; &alpha;/2</span>；
+            此时 <span class="m">s &gt; 0</span> 对应 <strong>2 条</strong>直线，<span class="m">s = 0</span>（即
+            <span class="m">&theta; = &alpha;/2</span>）只对应 1 条。
           </li>
           <li>
-            若 $\vec w\cdot\vec u=-\vec w\cdot\vec v=\cos\theta$，则 $\vec w\cdot\vec e=0$，写
-            $\vec w=t\vec n+s\vec p$，得 $t=2\cos\theta$，$s=\pm\sqrt{1-t^2}$。
-            要求 $2\cos\theta\le 1$，即 $\theta\ge 60^\circ$；
-            此时 $s&gt;0$ 对应 <strong>2 条</strong>直线，$s=0$（即 $\theta=60^\circ$）只对应 1 条。
+            若 <span class="m"><b>w</b>·<b>u</b> = &minus;<b>w</b>·<b>v</b> = cos &theta;</span>，则
+            <span class="m"><b>w</b>·<b>e</b> = 0</span>，写 <span class="m"><b>w</b> = t<b>n</b> + s<b>p</b></span>，得
+            <span class="m">t = cos &theta; / sin(&alpha;/2)</span>。
+            要求 <span class="m">t &le; 1</span>，即 <span class="m">&theta; &ge; 90&deg;&minus;&alpha;/2</span>；
+            此时 <span class="m">s &gt; 0</span> 对应 <strong>2 条</strong>直线，<span class="m">s = 0</span>（即
+            <span class="m">&theta; = 90&deg;&minus;&alpha;/2</span>）只对应 1 条。
           </li>
         </ol>
-        <div class="eq">$$30^\circ&lt;\theta&lt;60^\circ\ \Longrightarrow\ \text{恰好 2 条}$$</div>
+        <div class="eq m" id="proofConclusion">30&deg; &lt; &theta; &lt; 60&deg; &nbsp;&rArr;&nbsp; 恰好 2 条</div>
         <div class="tips">
-          <div class="tip"><b>为什么 $P$ 的位置不影响答案？</b> 直线与直线所成的角只由方向决定，与两条异面直线的位置、$P$ 在空间中的位置都无关，所以整题是一个纯方向问题。</div>
-          <div class="tip"><b>几何直观：</b> 以 $u$、$v$ 为轴、半顶角为 $\theta$ 的圆锥面，其公共母线就是候选直线。&theta; 增大时锥面变胖，母线先出现两条；&theta;=60&deg; 时另一侧又长出第三条。</div>
+          <div class="tip"><b>为什么 <span class="m"><b>P</b></span> 的位置不影响答案？</b> 直线与直线所成的角只由方向决定，与两条异面直线的位置、<span class="m"><b>P</b></span> 在空间中的位置都无关，所以整题是一个纯方向问题。</div>
+          <div class="tip"><b>几何直观：</b> 以 <span class="m"><b>u</b></span>、<span class="m"><b>v</b></span> 为轴、半顶角为 <span class="m">&theta;</span> 的圆锥面，其公共母线就是候选直线。<span class="m">&theta;</span> 增大时锥面变胖，母线先出现两条；<span class="m">&theta; = 90&deg;&minus;&alpha;/2</span> 时另一侧又长出第三条。</div>
+          <div class="tip"><b>公式里的小细节：</b> 当 <span class="m">&alpha; = 90&deg;</span> 时两个临界角重合，<span class="m">&theta; = 45&deg;</span> 就已经有 2 条（角平分线方向与 <span class="m"><b>u</b>&minus;<b>v</b></span> 方向各一条），此时的“2 条”是一个孤立点而不是区间。</div>
         </div>
       </div>
     </section>
@@ -392,21 +423,31 @@
       norm(a) { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }
     };
 
-    /* 场景：u 与 v 成 60°；两条直线分别位于 z=1 与 z=-0.9 的平行平面内，因此必为异面直线 */
-    const U = [1, 0, 0];
-    const VD = [0.5, Math.sqrt(3) / 2, 0];
+    /* 场景：a 在 z=1、b 在 z=-0.9 的两个平行平面内，方向夹角 α → 必为异面直线 */
     const A = [-1.7, -1.0, 1.0];
     const B = [0.25, 1.6, -0.9];
     const PT = [0, 0, 0];
 
     const state = {
-      az: -24, el: 20, theta: 6, zoom: 1,
+      alpha: 60, theta: 6, n: 2, zoom: 1, az: -24, el: 20,
       playing: true, speed: 12,
       cones: true, arcs: true, perp: true, grid: true
     };
 
     const CX = 480, CY = 322, BASE_SCALE = 118;
     let scale = BASE_SCALE;
+    let U = [1, 0, 0], VD = [0.5, Math.sqrt(3) / 2, 0];
+    let E = V.norm(V.add(U, VD)), N = V.norm(V.sub(U, VD)), PAX = V.norm(V.cross(U, VD));
+
+    function setAlpha(a) {
+      state.alpha = a;
+      const rad = a * D2R;
+      U = [1, 0, 0];
+      VD = [Math.cos(rad), Math.sin(rad), 0];
+      E = V.norm(V.add(U, VD));
+      N = V.norm(V.sub(U, VD));
+      PAX = V.norm(V.cross(U, VD));
+    }
 
     function project(p) {
       const a = state.az * D2R, e = state.el * D2R;
@@ -419,11 +460,59 @@
     }
     const pt = p => { const q = project(p); return q.x.toFixed(1) + ',' + q.y.toFixed(1); };
 
-    /* 方向解：|w·u| = |w·v| = cosθ */
-    const E = V.norm(V.add(U, VD));       // (u+v)/√3
-    const N = V.norm(V.sub(U, VD));       // u − v（|u−v| = 1）
-    const PAX = V.norm(V.cross(U, VD));   // u × v 归一化，即公垂线方向
+    /* ——— 计数：给定 α 与 θ，求满足条件的直线条数 ——— */
+    function countAt(alpha, theta) {
+      const EPS = 1e-7;
+      if (Math.abs(theta - 90) <= EPS) return 1;
+      const half = alpha / 2, c2 = 90 - half;
+      let n = 0;
+      if (theta > half + EPS) n += 2;
+      else if (Math.abs(theta - half) <= EPS) n += 1;
+      if (theta > c2 + EPS) n += 2;
+      else if (Math.abs(theta - c2) <= EPS) n += 1;
+      return n;
+    }
 
+    /* 分段：把 [0,90] 按临界点切成小区间，得到每段的条数 */
+    function runs(alpha) {
+      const half = alpha / 2;
+      const pts = [0, half, 90 - half, 90].sort((x, y) => x - y)
+        .filter((v, i, arr) => i === 0 || Math.abs(v - arr[i - 1]) > 1e-7);
+      const cells = [];
+      for (let i = 0; i < pts.length; i++) {
+        cells.push({ kind: 'point', at: pts[i], count: countAt(alpha, pts[i]) });
+        if (i < pts.length - 1) {
+          cells.push({ kind: 'interval', from: pts[i], to: pts[i + 1], count: countAt(alpha, (pts[i] + pts[i + 1]) / 2) });
+        }
+      }
+      const out = [];
+      cells.forEach(c => {
+        const last = out[out.length - 1];
+        if (last && last.count === c.count) {
+          last.cells.push(c);
+          if (c.kind === 'point') { last.to = c.at; last.rightClosed = true; }
+          else { last.to = c.to; last.rightClosed = false; last.kind = 'interval'; }
+        } else {
+          const r = { count: c.count, cells: [c], kind: c.kind };
+          if (c.kind === 'point') { r.from = c.at; r.to = c.at; r.leftClosed = true; r.rightClosed = true; }
+          else { r.from = c.from; r.to = c.to; r.leftClosed = false; r.rightClosed = false; }
+          out.push(r);
+        }
+      });
+      return out;
+    }
+
+    const fmtDeg = v => {
+      const s = Math.abs(v - Math.round(v)) < 1e-6 ? String(Math.round(v)) : v.toFixed(1);
+      return s + '°';
+    };
+    function fmtRun(r) {
+      if (r.kind === 'point' || Math.abs(r.to - r.from) < 1e-9) return '{' + fmtDeg(r.from) + '}';
+      return (r.leftClosed ? '[' : '(') + fmtDeg(r.from) + ', ' + fmtDeg(r.to) + (r.rightClosed ? ']' : ')');
+    }
+    const answerRuns = (alpha, n) => runs(alpha).filter(r => r.count === n);
+
+    /* ——— 方向解：|w·u| = |w·v| = cosθ ——— */
     function candidates(theta) {
       const c = Math.cos(theta * D2R);
       const out = [];
@@ -434,40 +523,16 @@
         if (q[bi] < 0) q = V.mul(q, -1);
         if (!out.some(o => V.dot(o, q) > 1 - 1e-6)) out.push(q);
       };
-      /* 情形 Ⅰ：w·u = w·v = cosθ ⇒ w = t·e + s·p，t = 2cosθ/√3 */
-      const t1 = 2 * c / Math.sqrt(3);
-      if (t1 <= 1 + 1e-9) {
-        const s1 = Math.sqrt(Math.max(0, 1 - t1 * t1));
-        push(V.add(V.mul(E, t1), V.mul(PAX, s1)));
-        push(V.add(V.mul(E, t1), V.mul(PAX, -s1)));
-      }
-      /* 情形 Ⅱ：w·u = −w·v = cosθ ⇒ w = t·n + s·p，t = 2cosθ */
-      const t2 = 2 * c;
-      if (t2 <= 1 + 1e-9) {
-        const s2 = Math.sqrt(Math.max(0, 1 - t2 * t2));
-        push(V.add(V.mul(N, t2), V.mul(PAX, s2)));
-        push(V.add(V.mul(N, t2), V.mul(PAX, -s2)));
-      }
+      const addCase = (axis, denom) => {
+        const t = c / denom;
+        if (!(t <= 1 + 1e-9)) return;
+        const s = Math.sqrt(Math.max(0, 1 - t * t));
+        push(V.add(V.mul(axis, t), V.mul(PAX, s)));
+        push(V.add(V.mul(axis, t), V.mul(PAX, -s)));
+      };
+      addCase(E, V.dot(E, U));   // 情形 Ⅰ：w·u = w·v = cosθ
+      addCase(N, V.dot(N, U));   // 情形 Ⅱ：w·u = −w·v = cosθ
       return out;
-    }
-
-    function describe(theta, n) {
-      if (n === 0) return { tag: '两锥面分离', cls: 'warn', title: '0 条', text: '两个圆锥面还没有相交，没有任何直线能同时与 a、b 成 θ 角。' };
-      if (n === 1) {
-        if (theta > 89.5) return { tag: '退化为公垂线', cls: '', title: '恰好 1 条', text: 'θ = 90° 时只剩公垂线方向，唯一直线。' };
-        return { tag: '两锥面相切', cls: '', title: '恰好 1 条', text: '以 u 为轴的锥面恰好与以 v 为轴的锥面相切，只有一条公共母线（内切）。' };
-      }
-      if (n === 2) return { tag: '两锥面相交', cls: 'ok', title: '恰好 2 条', text: '两个锥面在两条母线上相交，对应两条候选直线——这正是题目要求的区间。' };
-      if (n === 3) return { tag: '另一侧开始相切', cls: 'warn', title: '恰好 3 条', text: '另一侧的一组锥面也开始相切，多出第三条候选直线。' };
-      return { tag: '两组锥面均相交', cls: '', title: '恰好 4 条', text: '四组锥面两两相交，一共得到四条候选直线。' };
-    }
-
-    function tableKey(theta, n) {
-      if (n === 0) return '0';
-      if (n === 1) return theta > 89.5 ? '90' : '30';
-      if (n === 2) return '45';
-      if (n === 3) return '60';
-      return '75';
     }
 
     /* ——— 绘图helpers ——— */
@@ -503,9 +568,9 @@
       const e1 = V.norm(V.cross(a, helper));
       const e2 = V.norm(V.cross(a, e1));
       const pts = [];
-      const N = 28;
-      for (let i = 0; i < N; i++) {
-        const phi = 2 * Math.PI * i / N;
+      const N2 = 28;
+      for (let i = 0; i < N2; i++) {
+        const phi = 2 * Math.PI * i / N2;
         const ring = V.add(V.mul(e1, Math.cos(phi)), V.mul(e2, Math.sin(phi)));
         const w = V.add(V.mul(a, Math.cos(th)), V.mul(ring, Math.sin(th)));
         pts.push(V.add(PT, V.mul(w, radius)));
@@ -523,11 +588,10 @@
       return [V.add(A, V.mul(U, s)), V.add(B, V.mul(VD, t))];
     }
 
-    /* 候选直线配色刻意避开直线 a（蓝）/ b（琥珀）的主色，避免误读 */
     const COLORS = ['#e879f9', '#a3e635', '#c084fc', '#fb7185'];
 
     function render() {
-      const th = state.theta;
+      const th = state.theta, alpha = state.alpha;
       const out = [];
       const P = project(PT);
 
@@ -567,7 +631,6 @@
         });
       }
 
-      /* 过 P 的方向参考线（u、v 的平行线） */
       out.push('<path d="' + pathOf([V.mul(U, 1.75), V.mul(U, -1.75)], false) + '" stroke="#8fa2c0" stroke-width="1.3" stroke-dasharray="5 5" opacity=".6" fill="none"/>');
       out.push('<path d="' + pathOf([V.mul(VD, 1.75), V.mul(VD, -1.75)], false) + '" stroke="#8fa2c0" stroke-width="1.3" stroke-dasharray="5 5" opacity=".6" fill="none"/>');
 
@@ -592,14 +655,15 @@
         out.push('<text x="' + a2.mid.x.toFixed(1) + '" y="' + a2.mid.y.toFixed(1) + '" fill="#e879f9" font-size="15" font-weight="700" text-anchor="middle" paint-order="stroke" stroke="#080e1b" stroke-width="4" stroke-linejoin="round">θ</text>');
         const a3 = arcPath(pu, pv, 150);
         out.push('<path d="' + a3.d + '" stroke="#94a3b8" stroke-width="1.5" fill="none" opacity=".65" stroke-dasharray="4 4"/>');
-        out.push('<text x="' + a3.mid.x.toFixed(1) + '" y="' + a3.mid.y.toFixed(1) + '" fill="#cbd5e1" font-size="14" font-weight="600" text-anchor="middle" paint-order="stroke" stroke="#080e1b" stroke-width="4" stroke-linejoin="round">60°</text>');
+        out.push('<text x="' + a3.mid.x.toFixed(1) + '" y="' + a3.mid.y.toFixed(1) + '" fill="#cbd5e1" font-size="14" font-weight="600" text-anchor="middle" paint-order="stroke" stroke="#080e1b" stroke-width="4" stroke-linejoin="round">' + fmtDeg(alpha) + '</text>');
       }
 
       const tag = (text, p, color, size) => {
         const q = project(p);
         return '<text x="' + q.x.toFixed(1) + '" y="' + q.y.toFixed(1) + '" fill="' + color + '" font-size="' + (size || 16) + '" font-weight="700" text-anchor="middle" paint-order="stroke" stroke="#080e1b" stroke-width="5" stroke-linejoin="round">' + text + '</text>';
       };
-      /* 端点标签放在画面内的一端 */
+      const tagScreen = (text, sx, sy, color, size) =>
+        '<text x="' + sx.toFixed(1) + '" y="' + sy.toFixed(1) + '" fill="' + color + '" font-size="' + (size || 16) + '" font-weight="700" text-anchor="middle" paint-order="stroke" stroke="#080e1b" stroke-width="5" stroke-linejoin="round">' + text + '</text>';
       const endLabel = (base, dir, text, color) => {
         const cand = [V.add(base, V.mul(dir, 2.9)), V.add(base, V.mul(dir, -2.9))];
         const inside = cand.find(p => {
@@ -607,8 +671,10 @@
           return q.x > 46 && q.x < 914 && q.y > 46 && q.y < 596;
         });
         const p = inside || cand[0];
-        const s = V.dot(V.sub(p, base), dir) > 0 ? 1 : -1;
-        return tag(text, V.add(p, V.mul(dir, 0.32 * s)), color, 18);
+        const q = project(p), q2 = project(V.add(base, V.mul(dir, 3.1)));
+        let dx = q2.x - q.x, dy = q2.y - q.y;
+        const len = Math.hypot(dx, dy) || 1; dx /= len; dy /= len;
+        return tagScreen(text, q.x - dy * 17, q.y + dx * 17, color, 18);
       };
       out.push(endLabel(A, U, 'a', '#38bdf8'));
       out.push(endLabel(B, VD, 'b', '#fbbf24'));
@@ -623,45 +689,97 @@
 
       $('sceneRoot').innerHTML = out.join('');
 
+      /* —— HUD 与文案 —— */
       const n = cands.length;
-      const info = describe(th, n);
+      const rs = runs(alpha);
+      const ans = answerRuns(alpha, state.n);
+      const ansText = ans.length ? ans.map(fmtRun).join(' ∪ ') : '（无解）';
+
+      $('hudAlpha').textContent = fmtDeg(alpha);
       $('hudTheta').textContent = th.toFixed(1) + '°';
       $('hudCount').textContent = n + ' 条';
+      $('alphaBig').textContent = alpha.toFixed(1) + '°';
       $('thetaBig').textContent = th.toFixed(1) + '°';
       $('theta').value = th.toFixed(1);
+      $('alpha').value = alpha.toFixed(1);
+
+      $('leadAlpha').textContent = fmtDeg(alpha);
+      $('leadN').textContent = state.n;
+      $('qAlpha').textContent = fmtDeg(alpha);
+      $('qN').textContent = state.n;
+      $('qAnswer').textContent = ansText;
+      $('answerBig').textContent = ansText;
+      $('answerNote').textContent = '夹角 α = ' + fmtDeg(alpha) + ' 时，恰好 ' + state.n + ' 条的 θ 取值范围如上（临界角 α/2 与 90°−α/2）。';
+      $('alphaHint').innerHTML = '临界角 α/2 = ' + fmtDeg(alpha / 2) + '，90°−α/2 = ' + fmtDeg(90 - alpha / 2);
+      $('nHint').textContent = '当前取 ' + state.n + ' 条 → ' + ansText;
+      $('proofConclusion').innerHTML = ansText + ' &nbsp;&rArr;&nbsp; 恰好 ' + state.n + ' 条';
+
+      /* chips */
+      const chips = rs.map(r => {
+        const ok = r.count === state.n;
+        return '<span class="chip' + (ok ? ' ok' : '') + '">' + fmtRun(r).replace(/[{}[\]()]/g, '') + '：' + r.count + ' 条</span>';
+      }).join('');
+      $('answerChips').innerHTML = chips;
+
+      /* 状态 */
+      const info = describe(th, n, alpha);
       $('statusTag').textContent = info.tag;
       $('statusTag').className = 'tag' + (info.cls ? ' ' + info.cls : '');
       $('statusTitle').textContent = info.title;
       $('statusText').textContent = info.text;
-      renderRuler(th, n);
-      highlightTable(tableKey(th, n));
+      $('statusHint').innerHTML = '当前 θ = ' + th.toFixed(1) + '°，实际 <b>' + n + '</b> 条' +
+        (n === state.n ? '，<span style="color:#6ee7b7">与题目要求一致</span>' : '，与题目要求的 ' + state.n + ' 条不一致') +
+        '；满足 ' + state.n + ' 条的 θ 范围是 <b>' + ansText + '</b>。';
+
+      renderRuler(th, n, alpha, rs, ans);
+      renderTable(rs, alpha, th, n);
+    }
+
+    function describe(theta, n, alpha) {
+      const half = alpha / 2;
+      if (n === 0) return { tag: '两锥面分离', cls: 'warn', title: '0 条', text: '两个圆锥面还没有相交，没有任何直线能同时与 a、b 成 θ 角。' };
+      if (n === 1) {
+        if (theta > 89.5) return { tag: '退化为公垂线', cls: '', title: '恰好 1 条', text: 'θ = 90° 时只剩公垂线方向，唯一直线。' };
+        return { tag: '两锥面相切', cls: '', title: '恰好 1 条', text: '以 u 为轴的锥面恰好与以 v 为轴的锥面相切，只有一条公共母线（内切）。' };
+      }
+      if (n === 2) return { tag: '两锥面相交', cls: 'ok', title: '恰好 2 条', text: '两个锥面在两条母线上相交，对应两条候选直线。' };
+      if (n === 3) return { tag: '另一侧开始相切', cls: 'warn', title: '恰好 3 条', text: '另一侧的一组锥面也开始相切，多出第三条候选直线。' };
+      return { tag: '两组锥面均相交', cls: '', title: '恰好 4 条', text: '四组锥面两两相交，一共得到四条候选直线。' };
     }
 
     /* ——— 分布尺 ——— */
     const RX0 = 60, RX1 = 860;
     const rx = t => RX0 + (t / 90) * (RX1 - RX0);
-    function renderRuler(theta, n) {
+    function renderRuler(theta, n, alpha, rs, ans) {
       const y = 78, h = 34;
-      const seg = (a, b, fill, stroke) => '<rect x="' + rx(a).toFixed(1) + '" y="' + y + '" width="' + (rx(b) - rx(a)).toFixed(1) + '" height="' + h + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="1"/>';
       let s = '';
-      s += seg(0, 30, 'rgba(255,255,255,.04)', 'rgba(148,163,184,.28)');
-      s += seg(30, 60, 'rgba(52,211,153,.22)', 'rgba(52,211,153,.7)');
-      s += seg(60, 90, 'rgba(255,255,255,.04)', 'rgba(148,163,184,.28)');
-      [[30, '1 条'], [60, '3 条'], [90, '1 条']].forEach(pair => {
-        const t = pair[0], lab = pair[1], x = rx(t);
-        s += '<path d="M' + x.toFixed(1) + ',' + (y - 7) + ' l7,7 l-7,7 l-7,-7 Z" fill="#fbbf24" stroke="#0b1220" stroke-width="1.4"/>';
-        s += '<text x="' + x.toFixed(1) + '" y="' + (y - 14) + '" fill="#fbbf24" font-size="12" font-weight="700" text-anchor="middle">' + lab + '</text>';
+      rs.forEach(r => {
+        const on = r.count === state.n;
+        const fill = on ? 'rgba(52,211,153,.22)' : 'rgba(255,255,255,.04)';
+        const stroke = on ? 'rgba(52,211,153,.7)' : 'rgba(148,163,184,.28)';
+        if (r.kind === 'point') {
+          const x = rx(r.from);
+          s += '<path d="M' + x.toFixed(1) + ',' + (y - 7) + ' l7,7 l-7,7 l-7,-7 Z" fill="' + (on ? '#34d399' : '#fbbf24') + '" stroke="#0b1220" stroke-width="1.4"/>';
+          s += '<text x="' + x.toFixed(1) + '" y="' + (y - 14) + '" fill="' + (on ? '#6ee7b7' : '#fbbf24') + '" font-size="12" font-weight="700" text-anchor="middle">' + r.count + ' 条</text>';
+        } else {
+          const x1 = rx(r.from), x2 = rx(r.to);
+          s += '<rect x="' + x1.toFixed(1) + '" y="' + y + '" width="' + Math.max(0, x2 - x1).toFixed(1) + '" height="' + h + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="1"/>';
+          s += '<text x="' + ((x1 + x2) / 2).toFixed(1) + '" y="' + (y + 22) + '" fill="' + (on ? '#6ee7b7' : '#93a4bd') + '" font-size="' + (on ? 13.5 : 12.5) + '" font-weight="' + (on ? 700 : 400) + '" text-anchor="middle">' + (on ? '恰好 ' + r.count + ' 条' : r.count + ' 条') + '</text>';
+        }
       });
-      s += '<text x="' + rx(15).toFixed(1) + '" y="' + (y + 22) + '" fill="#93a4bd" font-size="12.5" text-anchor="middle">0 条</text>';
-      s += '<text x="' + rx(45).toFixed(1) + '" y="' + (y + 22) + '" fill="#6ee7b7" font-size="13.5" font-weight="700" text-anchor="middle">恰好 2 条</text>';
-      s += '<text x="' + rx(75).toFixed(1) + '" y="' + (y + 22) + '" fill="#93a4bd" font-size="12.5" text-anchor="middle">4 条</text>';
       [0, 15, 30, 45, 60, 75, 90].forEach(t => {
         const x = rx(t);
         s += '<line x1="' + x.toFixed(1) + '" y1="' + (y + h) + '" x2="' + x.toFixed(1) + '" y2="' + (y + h + 7) + '" stroke="#54637d" stroke-width="1.2"/>';
         s += '<text x="' + x.toFixed(1) + '" y="' + (y + h + 22) + '" fill="#8fa2c0" font-size="11.5" text-anchor="middle">' + t + '°</text>';
       });
-      s += '<path d="M' + rx(30).toFixed(1) + ',' + (y - 40) + ' L' + rx(30).toFixed(1) + ',' + (y - 48) + ' L' + rx(60).toFixed(1) + ',' + (y - 48) + ' L' + rx(60).toFixed(1) + ',' + (y - 40) + '" fill="none" stroke="#34d399" stroke-width="1.6"/>';
-      s += '<text x="' + rx(45).toFixed(1) + '" y="' + (y - 54) + '" fill="#34d399" font-size="12.5" font-weight="700" text-anchor="middle">答案区间 30° &lt; θ &lt; 60°</text>';
+      /* 答案括号 */
+      ans.forEach((r, idx) => {
+        const x1 = rx(r.from), x2 = rx(r.to);
+        const yy = y - 40 - idx * 20;
+        s += '<path d="M' + x1.toFixed(1) + ',' + (yy + 8) + ' L' + x1.toFixed(1) + ',' + yy + ' L' + x2.toFixed(1) + ',' + yy + ' L' + x2.toFixed(1) + ',' + (yy + 8) + '" fill="none" stroke="#34d399" stroke-width="1.6"/>';
+        s += '<text x="' + ((x1 + x2) / 2).toFixed(1) + '" y="' + (yy - 5) + '" fill="#34d399" font-size="12.5" font-weight="700" text-anchor="middle">答案：θ ' + fmtRun(r) + '</text>';
+      });
+      /* 游标 */
       const x = rx(theta);
       s += '<line x1="' + x.toFixed(1) + '" y1="' + (y - 6) + '" x2="' + x.toFixed(1) + '" y2="' + (y + h + 6) + '" stroke="#e879f9" stroke-width="2.2"/>';
       s += '<path d="M' + (x - 7).toFixed(1) + ',' + (y + h + 6) + ' l7,9 l7,-9 Z" fill="#e879f9"/>';
@@ -669,19 +787,55 @@
       $('rulerRoot').innerHTML = s;
     }
 
-    function highlightTable(key) {
-      document.querySelectorAll('#regimeTable tbody tr').forEach(r => {
-        r.classList.toggle('hit', r.dataset.key === key);
-      });
+    /* ——— 分段表 ——— */
+    function explain(r, alpha) {
+      const half = alpha / 2;
+      if (r.count === 0) return '两个锥面分离，公共母线不存在。';
+      if (r.count === 1) {
+        if (r.kind === 'point' && Math.abs(r.from - 90) < 1e-6) return 'θ = 90° 时退化为公垂线方向，只有 1 条。';
+        return '以 u 为轴的锥面恰好与以 v 为轴的锥面相切，只有一条公共母线（内切）。';
+      }
+      if (r.count === 2) {
+        if (r.kind === 'point') return 'α = 90° 的特殊情形：两个临界角重合，此时角平分线方向与 u−v 方向各给出一条。';
+        return '两个锥面在两条母线上相交，恰好对应两条候选直线。';
+      }
+      if (r.count === 3) return '另一侧的一组锥面开始相切，共三条母线。';
+      return '四组锥面两两相交，共四条母线。';
+    }
+    function renderTable(rs, alpha, theta, n) {
+      const body = $('regimeBody');
+      body.innerHTML = rs.map((r, i) => {
+        const hit = Math.abs(countAt(alpha, theta) - r.count) === 0 && inRun(r, theta);
+        return '<tr data-run="' + i + '" class="' + (hit ? 'hit' : '') + '">' +
+          '<td>' + fmtRun(r) + '</td>' +
+          '<td><span class="num">' + r.count + '</span>条</td>' +
+          '<td>' + explain(r, alpha) + '</td></tr>';
+      }).join('');
+    }
+    function inRun(r, theta) {
+      if (r.kind === 'point') return Math.abs(theta - r.from) < 1e-6;
+      return theta > r.from + 1e-9 && theta < r.to - 1e-9;
     }
 
     /* ——— 交互 ——— */
-    const slider = $('theta');
-    slider.addEventListener('input', () => {
+    const sliderTheta = $('theta'), sliderAlpha = $('alpha');
+    sliderTheta.addEventListener('input', () => {
       state.playing = false;
-      state.theta = parseFloat(slider.value);
+      state.theta = parseFloat(sliderTheta.value);
       $('play').textContent = '▶ 播放扫描';
       $('play').setAttribute('aria-pressed', 'false');
+      render();
+    });
+    sliderAlpha.addEventListener('input', () => {
+      setAlpha(parseFloat(sliderAlpha.value));
+      buildPresets();
+      render();
+    });
+    $('segN').addEventListener('click', e => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      state.n = parseInt(b.dataset.n, 10);
+      [...$('segN').children].forEach(x => x.classList.toggle('on', x === b));
       render();
     });
     $('presets').addEventListener('click', e => {
@@ -704,6 +858,30 @@
     bind('optArcs', 'arcs');
     bind('optPerp', 'perp');
     bind('optGrid', 'grid');
+
+    $('regimeBody').addEventListener('click', e => {
+      const tr = e.target.closest('tr');
+      if (!tr) return;
+      const r = runs(state.alpha)[parseInt(tr.dataset.run, 10)];
+      state.theta = r.kind === 'point' ? r.from : (r.from + r.to) / 2;
+      state.playing = false;
+      $('play').textContent = '▶ 播放扫描';
+      $('play').setAttribute('aria-pressed', 'false');
+      render();
+    });
+
+    function buildPresets() {
+      const half = state.alpha / 2, c2 = 90 - half;
+      const items = [
+        { t: 0, label: '0°' },
+        { t: half, label: 'α/2 = ' + fmtDeg(half) },
+        { t: (half + c2) / 2, label: '中点 ' + fmtDeg((half + c2) / 2) },
+        { t: c2, label: '90°−α/2 = ' + fmtDeg(c2) },
+        { t: 45, label: '45°' },
+        { t: 90, label: '90°' }
+      ];
+      $('presets').innerHTML = items.map(i => '<button data-t="' + i.t.toFixed(2) + '">' + i.label + '</button>').join('');
+    }
 
     const svg = $('scene');
     let drag = null;
@@ -743,11 +921,13 @@
       requestAnimationFrame(tick);
     }
 
-    /* 深链参数：?theta=45&az=-24&el=20&play=0&cones=1&arcs=1 */
+    /* 深链参数：?alpha=60&theta=45&n=2&play=0&az=-24&el=20 */
     (() => {
       const q = new URLSearchParams(location.search);
       const num = (k, d) => (q.has(k) && !Number.isNaN(parseFloat(q.get(k))) ? parseFloat(q.get(k)) : d);
+      setAlpha(Math.max(5, Math.min(90, num('alpha', state.alpha))));
       state.theta = Math.max(0, Math.min(90, num('theta', state.theta)));
+      state.n = Math.max(0, Math.min(4, Math.round(num('n', state.n))));
       state.az = num('az', state.az);
       state.el = num('el', state.el);
       if (q.has('play')) state.playing = q.get('play') !== '0';
@@ -757,8 +937,10 @@
       $('optArcs').checked = state.arcs;
       $('play').textContent = state.playing ? '⏸ 暂停扫描' : '▶ 播放扫描';
       $('play').setAttribute('aria-pressed', String(state.playing));
+      [...$('segN').children].forEach(x => x.classList.toggle('on', parseInt(x.dataset.n, 10) === state.n));
     })();
 
+    buildPresets();
     render();
     requestAnimationFrame(tick);
   })();
