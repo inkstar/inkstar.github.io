@@ -2,6 +2,14 @@
 
 > 本日志记录 Inkstar Space 站点的所有重要功能演进、数理交互实验室上线、知识专栏迭代与技术架构重构记录。
 
+## [2026-11-19]
+
+### 异面直线成 θ 角的直线计数实验室
+- 新增 [异面直线成 θ 角的直线有几条](projects/skew-lines-angle.html) 教学页面，以 3D SVG 动画演示"两异面直线成 60°，过一点与它们都成 θ 角的直线有且仅有两条"的取值范围。
+- 实时渲染以 $u$、$v$ 为轴、半顶角为 $\theta$ 的两组圆锥面及其公共母线，直观呈现条数随 $\theta$ 的变化：$\theta<30^\circ$ 为 0 条、$\theta=30^\circ$ 为 1 条、$30^\circ<\theta<60^\circ$ 为 2 条、$\theta=60^\circ$ 为 3 条、$60^\circ<\theta<90^\circ$ 为 4 条、$\theta=90^\circ$ 退化为 1 条。
+- 配套条数分布尺、区间对照表与向量推导（$\vec e=\frac{\vec u+\vec v}{\sqrt3}$、$\vec n=\vec u-\vec v$、$\vec p=\frac{\vec u\times\vec v}{|\vec u\times\vec v|}$ 两两正交分解），结论 $30^\circ<\theta<60^\circ$。
+- 支持角度滑块、关键角度预设、自动扫描、视角拖拽旋转、滚轮缩放与深链参数（如 `?theta=60&play=0`）；同步更新侧栏与 README 入口。
+
 ## [2026-11-15]
 
 ### 直线与双曲线交点动态实验室

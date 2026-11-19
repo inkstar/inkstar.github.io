@@ -1,0 +1,767 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="description" content="两异面直线成 60°，过空间一点 P 与它们都成 θ 角的直线有且仅有两条时 θ 的取值范围。含 3D SVG 动画、双锥面交线可视化与数量分布尺。">
+  <title>异面直线成 θ 角的直线有几条 · 空间方向实验室 | Inkstar Lab</title>
+  <script>
+    window.MathJax = {
+      tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$']] },
+      svg: { fontCache: 'global' }
+    };
+  </script>
+  <script defer src="../js/tex-svg.js"></script>
+  <style>
+    :root{
+      --bg:#070c18; --panel:#0d1526; --line:#1e2d47;
+      --ink:#e8eefb; --muted:#8fa2c0; --sky:#38bdf8; --amber:#fbbf24;
+      --violet:#a78bfa; --emerald:#34d399; --rose:#fb7185;
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{
+      margin:0; background:
+        radial-gradient(1100px 620px at 78% -12%, rgba(56,189,248,.13), transparent 62%),
+        radial-gradient(900px 520px at 8% 0%, rgba(167,139,250,.12), transparent 60%),
+        var(--bg);
+      color:var(--ink);
+      font:15px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+      -webkit-font-smoothing:antialiased;
+    }
+    a{color:inherit;text-decoration:none}
+    button,input,select{font:inherit}
+    button{cursor:pointer}
+    .wrap{max-width:1320px;margin:0 auto;padding:0 20px}
+
+    .topbar{
+      position:sticky;top:0;z-index:40;backdrop-filter:blur(14px);
+      background:rgba(7,12,24,.82);border-bottom:1px solid rgba(30,45,71,.9);
+    }
+    .topbar .wrap{display:flex;align-items:center;justify-content:space-between;height:66px}
+    .brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.5px}
+    .brand i{
+      width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-style:normal;
+      background:linear-gradient(135deg,#38bdf8,#a78bfa);color:#06101f;font-weight:900;
+      box-shadow:0 8px 22px rgba(56,189,248,.28);
+    }
+    .brand span{font-size:12px;font-weight:500;color:var(--muted);letter-spacing:1px}
+    .top-actions{display:flex;gap:9px}
+    .top-actions a{
+      font-size:13px;color:var(--muted);border:1px solid var(--line);border-radius:9px;
+      padding:7px 13px;transition:.16s;
+    }
+    .top-actions a:hover{color:var(--ink);border-color:#33456b;background:rgba(56,189,248,.08)}
+
+    .hero{padding:44px 0 26px;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:34px;align-items:start}
+    .eyebrow{font-size:12px;letter-spacing:3px;color:var(--sky);font-weight:700;margin:0 0 12px}
+    h1{font-size:clamp(27px,3.4vw,40px);line-height:1.3;margin:0 0 16px;letter-spacing:-.6px}
+    h1 em{font-style:normal;background:linear-gradient(100deg,var(--sky),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
+    .lead{color:var(--muted);font-size:15px;max-width:760px;margin:0 0 18px}
+    .lead strong{color:#dbe6f7}
+    .qbox{
+      border:1px solid var(--line);border-left:3px solid var(--sky);border-radius:12px;
+      background:linear-gradient(180deg,rgba(17,28,49,.9),rgba(13,21,38,.75));padding:18px 20px;
+    }
+    .qbox p{margin:0;font-size:15px;color:#d7e3f7}
+    .qbox .fill{
+      display:inline-block;min-width:150px;border-bottom:2px dashed rgba(167,139,250,.7);
+      text-align:center;font-weight:700;color:var(--violet);
+    }
+    .answer-card{
+      border:1px solid rgba(52,211,153,.35);border-radius:16px;padding:22px;
+      background:linear-gradient(160deg,rgba(52,211,153,.13),rgba(13,21,38,.9));
+      box-shadow:0 18px 40px rgba(0,0,0,.35);
+    }
+    .answer-card h2{font-size:13px;letter-spacing:2px;color:var(--emerald);margin:0 0 12px;font-weight:700}
+    .answer-card .big{
+      font:700 30px/1.25 Georgia,"Times New Roman",serif;color:#fff;letter-spacing:.5px;margin:0 0 8px;
+    }
+    .answer-card p{font-size:12.5px;color:var(--muted);margin:0 0 10px}
+    .answer-card .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+    .chip{
+      font-size:11px;padding:4px 9px;border-radius:20px;border:1px solid var(--line);
+      color:var(--muted);background:rgba(255,255,255,.03)
+    }
+    .chip.ok{border-color:rgba(52,211,153,.45);color:var(--emerald)}
+
+    .lab{display:grid;grid-template-columns:minmax(0,1fr) 336px;gap:20px;align-items:start;padding-bottom:12px}
+    .lab>*{min-width:0}
+    .card{border:1px solid var(--line);border-radius:16px;background:rgba(13,21,38,.82);overflow:hidden}
+    .stage{position:relative;background:radial-gradient(900px 520px at 50% 40%,rgba(56,189,248,.07),transparent 70%),#080e1b}
+    #scene{display:block;width:100%;height:auto;touch-action:none;cursor:grab}
+    #scene:active{cursor:grabbing}
+    .hud{position:absolute;left:16px;top:16px;display:flex;gap:10px;align-items:stretch;pointer-events:none}
+    .hud .card{
+      background:rgba(8,14,27,.86);border:1px solid var(--line);border-radius:12px;padding:9px 14px;
+      backdrop-filter:blur(8px);
+    }
+    .hud .stat{display:flex;flex-direction:column;line-height:1.25}
+    .hud .stat small{font-size:10px;color:var(--muted);letter-spacing:1px}
+    .hud .stat b{font-size:19px;font-variant-numeric:tabular-nums}
+    .hud .theta b{color:var(--sky)}
+    .hud .count b{color:var(--violet)}
+    .stage-note{
+      position:absolute;right:16px;bottom:14px;font-size:11.5px;color:var(--muted);
+      background:rgba(8,14,27,.82);border:1px solid var(--line);border-radius:9px;padding:6px 11px;
+      backdrop-filter:blur(8px);pointer-events:none
+    }
+    .legend{
+      display:flex;gap:18px;flex-wrap:wrap;padding:13px 18px;border-top:1px solid var(--line);
+      font-size:12px;color:var(--muted);background:rgba(9,15,28,.6)
+    }
+    .legend span{display:flex;align-items:center;gap:7px}
+    .swatch{width:20px;height:0;border-top-width:3px;border-top-style:solid}
+    .swatch.dash{border-top-style:dashed}
+    .swatch.dot{width:9px;height:9px;border:0;border-radius:50%;background:var(--amber)}
+
+    .panel{padding:20px}
+    .panel h3{
+      font-size:11.5px;letter-spacing:2px;color:var(--muted);margin:0 0 12px;font-weight:700;
+      display:flex;align-items:center;gap:8px
+    }
+    .panel h3::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--sky)}
+    .block+.block{border-top:1px solid var(--line);margin-top:18px;padding-top:16px}
+    .theta-row{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:6px;gap:10px}
+    .theta-row b{font:700 26px/1 Georgia,serif;color:var(--sky);font-variant-numeric:tabular-nums}
+    .theta-row small{font-size:11px;color:var(--muted)}
+    input[type=range]{width:100%;height:22px;margin:2px 0 6px;accent-color:var(--sky);cursor:pointer;background:transparent}
+    .scale-row{display:flex;justify-content:space-between;font-size:10.5px;color:#6d7f9d}
+    .presets{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:12px}
+    .presets button{
+      font-size:12px;padding:8px 4px;border-radius:9px;border:1px solid var(--line);
+      background:rgba(255,255,255,.02);color:var(--muted);transition:.15s
+    }
+    .presets button:hover{color:var(--ink);border-color:#33456b}
+    .presets button.on{background:rgba(56,189,248,.14);border-color:rgba(56,189,248,.5);color:var(--sky);font-weight:700}
+    .row{display:flex;gap:9px;align-items:center;margin-top:12px;flex-wrap:wrap}
+    .btn{
+      border:1px solid var(--line);background:rgba(255,255,255,.03);color:var(--ink);
+      border-radius:9px;padding:8px 14px;font-size:13px;transition:.15s
+    }
+    .btn:hover{border-color:#33456b;background:rgba(56,189,248,.09)}
+    .btn.primary{background:linear-gradient(120deg,#38bdf8,#7c8cf8);border-color:transparent;color:#04101f;font-weight:700}
+    .btn.primary:hover{filter:brightness(1.08)}
+    select{
+      font-size:12px;background:#0f1a2e;color:var(--ink);border:1px solid var(--line);
+      border-radius:8px;padding:7px 9px
+    }
+    .switch{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);margin-top:9px;cursor:pointer}
+    .switch input{accent-color:var(--sky);width:15px;height:15px}
+    .status{
+      margin-top:14px;border-radius:11px;padding:12px 14px;font-size:12.5px;line-height:1.75;
+      border:1px solid var(--line);background:rgba(255,255,255,.02);color:#cddcf2
+    }
+    .status b{color:#fff}
+    .status .tag{
+      display:inline-block;font-size:10.5px;padding:2px 8px;border-radius:20px;margin-bottom:7px;
+      background:rgba(167,139,250,.18);border:1px solid rgba(167,139,250,.4);color:#c4b5fd
+    }
+    .status .tag.ok{background:rgba(52,211,153,.16);border-color:rgba(52,211,153,.45);color:var(--emerald)}
+    .status .tag.warn{background:rgba(251,113,133,.14);border-color:rgba(251,113,133,.42);color:#fda4af}
+
+    .ruler{margin:4px 0 20px;padding:18px 20px 10px}
+    .ruler h2{font-size:17px;margin:0 0 4px}
+    .ruler p{margin:0 0 6px;font-size:12.5px;color:var(--muted)}
+    #rulerSvg{display:block;width:100%;height:auto}
+
+    .grid2{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:20px;padding-bottom:60px}
+    .grid2>*{min-width:0}
+    .table-wrap{overflow-x:auto}
+    table{border-collapse:collapse;width:100%;font-size:13px;min-width:520px}
+    th{
+      font-size:11px;letter-spacing:1.4px;color:var(--muted);text-align:left;font-weight:600;
+      padding:12px 14px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.02)
+    }
+    td{padding:13px 14px;border-bottom:1px solid rgba(30,45,71,.6);color:#cbd9ee;vertical-align:top}
+    td:first-child{font-weight:700;color:#fff;white-space:nowrap}
+    tr.hit td{background:rgba(52,211,153,.09)}
+    tr.hit td:first-child{color:var(--emerald)}
+    .num{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:7px;background:rgba(255,255,255,.05);color:var(--sky);font-weight:700;margin-right:8px}
+    .proof{padding:22px 24px}
+    .proof h2{font-size:17px;margin:0 0 10px}
+    .proof p{font-size:13.5px;color:#c2d1e6;margin:0 0 10px}
+    .proof ol{margin:0 0 12px;padding-left:20px;font-size:13.5px;color:#c2d1e6}
+    .proof li{margin-bottom:8px}
+    .proof strong{color:#fff}
+    .eq{
+      text-align:center;background:rgba(56,189,248,.06);border:1px solid rgba(56,189,248,.2);
+      border-radius:10px;padding:12px 14px;margin:12px 0;overflow-x:auto
+    }
+    .tips{display:grid;gap:10px;margin-top:14px}
+    .tip{border-left:3px solid var(--violet);background:rgba(167,139,250,.08);border-radius:0 9px 9px 0;padding:10px 13px;font-size:12.5px;color:#cfd9ee}
+    .tip b{color:#fff}
+    footer{border-top:1px solid var(--line);padding:26px 0 44px;color:var(--muted);font-size:12px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+    @media(max-width:1080px){
+      .hero{grid-template-columns:1fr}
+      .lab{grid-template-columns:1fr}
+      .grid2{grid-template-columns:1fr}
+    }
+    @media(max-width:560px){
+      .wrap{padding:0 13px}
+      .topbar .wrap{height:58px}
+      .brand span{display:none}
+      .hero{padding:28px 0 18px}
+      .presets{grid-template-columns:repeat(2,1fr)}
+      #scene text{font-size:23px}
+      #rulerSvg text{font-size:14px}
+    }
+    @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="wrap">
+      <div class="brand"><i>&#8736;</i><div>INKSTAR <span>/ 空间几何实验室</span></div></div>
+      <div class="top-actions"><a href="../index.html">&#8592; 返回主站</a></div>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <section class="hero">
+      <div>
+        <p class="eyebrow">立体几何 · 空间向量 · 方向计数</p>
+        <h1>异面直线成 <em>&theta;</em> 角的直线<br>到底有几条？</h1>
+        <p class="lead">
+          两异面直线所成的角为 $60^\circ$。过空间一点 $P$，作与这两条异面直线都成 $\theta$ 角的直线。
+          当这样的直线<strong>有且仅有两条</strong>时，$\theta$ 的取值范围是什么？
+          拖动下面的滑块，看两个圆锥面如何相交、生出又合并。
+        </p>
+        <div class="qbox">
+          <p>
+            若两异面直线成 $60^\circ$，且过空间一点 $P$ 与这两条异面直线成 $\theta$ 角的直线有且仅有两条，
+            则 $\theta$ 的取值范围是 <span class="fill">$30^\circ&lt;\theta&lt;60^\circ$</span>（答案用角度制表示）。
+          </p>
+        </div>
+      </div>
+      <div class="answer-card">
+        <h2>结论</h2>
+        <p class="big">30&deg; &lt; &theta; &lt; 60&deg;</p>
+        <p>关键在于：方向向量要同时落在两个半顶角为 $\theta$ 的圆锥面上，而两锥面的公共母线条数会随 $\theta$ 变化。</p>
+        <div class="chips">
+          <span class="chip">&theta;&lt;30&deg;：0 条</span>
+          <span class="chip">&theta;=30&deg;：1 条</span>
+          <span class="chip ok">30&deg;&lt;&theta;&lt;60&deg;：2 条</span>
+          <span class="chip">&theta;=60&deg;：3 条</span>
+          <span class="chip">60&deg;&lt;&theta;&lt;90&deg;：4 条</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="lab">
+      <div class="card">
+        <div class="stage">
+          <svg id="scene" viewBox="0 0 960 640" role="img" aria-label="两条异面直线与过定点的候选直线的三维动画，可拖动旋转视角。">
+            <g id="sceneRoot"></g>
+          </svg>
+          <div class="hud">
+            <div class="card stat theta"><small>&theta;</small><b id="hudTheta">6.0&deg;</b></div>
+            <div class="card stat count"><small>符合条件的直线</small><b id="hudCount">0 条</b></div>
+          </div>
+          <div class="stage-note" id="stageNote">拖动画布旋转视角 · 滚轮缩放</div>
+        </div>
+        <div class="legend">
+          <span><i class="swatch" style="border-color:#38bdf8"></i>直线 a（方向 u）</span>
+          <span><i class="swatch" style="border-color:#fbbf24"></i>直线 b（方向 v）</span>
+          <span><i class="swatch dash" style="border-color:#7b8db0"></i>公垂线 / 方向参考线</span>
+          <span><i class="swatch" style="border-color:#e879f9"></i>候选直线 m</span>
+          <span><i class="swatch" style="border-color:#38bdf8;opacity:.5"></i>以 u 为轴的圆锥面</span>
+          <span><i class="swatch" style="border-color:#fbbf24;opacity:.5"></i>以 v 为轴的圆锥面</span>
+          <span><i class="swatch dot"></i>点 P</span>
+        </div>
+      </div>
+
+      <aside class="card panel">
+        <div class="block">
+          <h3>调节 &theta;</h3>
+          <div class="theta-row"><b id="thetaBig">6.0&deg;</b><small>与两条异面直线所成的角</small></div>
+          <input id="theta" type="range" min="0" max="90" step="0.1" value="6" aria-label="角度 theta">
+          <div class="scale-row"><span>0&deg;</span><span>30&deg;</span><span>45&deg;</span><span>60&deg;</span><span>90&deg;</span></div>
+          <div class="presets" id="presets">
+            <button data-t="20">20&deg;</button>
+            <button data-t="30">30&deg;</button>
+            <button data-t="45">45&deg;</button>
+            <button data-t="60">60&deg;</button>
+            <button data-t="75">75&deg;</button>
+            <button data-t="89">89&deg;</button>
+          </div>
+          <div class="row">
+            <button class="btn primary" id="play" aria-pressed="true">&#10073;&#10073; 暂停扫描</button>
+            <select id="speed" aria-label="扫描速度">
+              <option value="6">慢速</option>
+              <option value="12" selected>适中</option>
+              <option value="24">快速</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="block">
+          <h3>显示选项</h3>
+          <label class="switch"><input type="checkbox" id="optCones" checked> 显示两个圆锥面（半顶角 &theta;）</label>
+          <label class="switch"><input type="checkbox" id="optArcs" checked> 显示角度标注</label>
+          <label class="switch"><input type="checkbox" id="optPerp" checked> 显示公垂线</label>
+          <label class="switch"><input type="checkbox" id="optGrid" checked> 显示参考网格</label>
+        </div>
+
+        <div class="block">
+          <h3>当前状态</h3>
+          <div class="status" id="status">
+            <span class="tag" id="statusTag">两锥面分离</span>
+            <b id="statusTitle">0 条</b>
+            <p id="statusText">两个圆锥面还没有相交。</p>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <section class="card ruler">
+      <h2>条数分布尺：&theta; 从 0&deg; 扫到 90&deg;</h2>
+      <p>两个锥面的公共母线条数随半顶角 &theta; 变化。绿色区间正是题目要求的"有且仅有两条"。</p>
+      <svg id="rulerSvg" viewBox="0 0 900 175" role="img" aria-label="theta 从 0 度到 90 度的直线条数分布尺">
+        <g id="rulerRoot"></g>
+      </svg>
+    </section>
+
+    <section class="grid2">
+      <div class="card table-wrap">
+        <table id="regimeTable">
+          <thead><tr><th>&theta; 的范围</th><th>条数</th><th>为什么</th></tr></thead>
+          <tbody>
+            <tr data-key="0"><td>0&deg; &le; &theta; &lt; 30&deg;</td><td><span class="num">0</span>条</td><td>两个锥面分离，公共母线不存在。</td></tr>
+            <tr data-key="30"><td>&theta; = 30&deg;</td><td><span class="num">1</span>条</td><td>以 u 为轴的锥面恰好与以 v 为轴的锥面相切，只有一条公共母线（内切）。</td></tr>
+            <tr data-key="45"><td>30&deg; &lt; &theta; &lt; 60&deg;</td><td><span class="num">2</span>条</td><td>两个锥面相交于两条母线，恰好对应两条候选直线。</td></tr>
+            <tr data-key="60"><td>&theta; = 60&deg;</td><td><span class="num">3</span>条</td><td>另一侧的一组锥面也开始相切，多出第三条直线。</td></tr>
+            <tr data-key="75"><td>60&deg; &lt; &theta; &lt; 90&deg;</td><td><span class="num">4</span>条</td><td>四组锥面两两相交，共四条母线。</td></tr>
+            <tr data-key="90"><td>&theta; = 90&deg;</td><td><span class="num">1</span>条</td><td>退化为公垂线方向，只有 1 条。</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card proof">
+        <h2>向量推导：为什么是 $30^\circ&lt;\theta&lt;60^\circ$</h2>
+        <p>
+          设两直线的单位方向向量为 $\vec u,\vec v$，则 $\vec u\cdot\vec v=\cos 60^\circ=\tfrac12$。
+          过 $P$ 的直线方向记为 $\vec w$（单位向量），条件即
+        </p>
+        <div class="eq">$$|\vec w\cdot\vec u|=|\vec w\cdot\vec v|=\cos\theta$$</div>
+        <p>
+          令 $\vec e=\dfrac{\vec u+\vec v}{\sqrt3}$，$\vec n=\vec u-\vec v$，$\vec p=\dfrac{\vec u\times\vec v}{|\vec u\times\vec v|}$，
+          则 $\vec e,\vec n,\vec p$ 两两正交，且
+          $\vec e\cdot\vec u=\tfrac{\sqrt3}{2}$，$\vec n\cdot\vec u=\tfrac12$，$\vec e\cdot\vec n=0$。
+        </p>
+        <ol>
+          <li>
+            若 $\vec w\cdot\vec u=\vec w\cdot\vec v=\cos\theta$，则 $\vec w\cdot\vec n=0$，写
+            $\vec w=t\vec e+s\vec p$，得 $t=\dfrac{2\cos\theta}{\sqrt3}$，$s=\pm\sqrt{1-t^2}$。
+            要求 $t\le 1$，即 $\cos\theta\le\tfrac{\sqrt3}{2}$，也就是 $\theta\ge 30^\circ$；
+            此时 $s&gt;0$ 对应 <strong>2 条</strong>直线，$s=0$（即 $\theta=30^\circ$）只对应 1 条。
+          </li>
+          <li>
+            若 $\vec w\cdot\vec u=-\vec w\cdot\vec v=\cos\theta$，则 $\vec w\cdot\vec e=0$，写
+            $\vec w=t\vec n+s\vec p$，得 $t=2\cos\theta$，$s=\pm\sqrt{1-t^2}$。
+            要求 $2\cos\theta\le 1$，即 $\theta\ge 60^\circ$；
+            此时 $s&gt;0$ 对应 <strong>2 条</strong>直线，$s=0$（即 $\theta=60^\circ$）只对应 1 条。
+          </li>
+        </ol>
+        <div class="eq">$$30^\circ&lt;\theta&lt;60^\circ\ \Longrightarrow\ \text{恰好 2 条}$$</div>
+        <div class="tips">
+          <div class="tip"><b>为什么 $P$ 的位置不影响答案？</b> 直线与直线所成的角只由方向决定，与两条异面直线的位置、$P$ 在空间中的位置都无关，所以整题是一个纯方向问题。</div>
+          <div class="tip"><b>几何直观：</b> 以 $u$、$v$ 为轴、半顶角为 $\theta$ 的圆锥面，其公共母线就是候选直线。&theta; 增大时锥面变胖，母线先出现两条；&theta;=60&deg; 时另一侧又长出第三条。</div>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <span>INKSTAR · 让数学可以被看见 · 立体几何方向实验室</span>
+      <a href="../index.html">返回网站首页 &#8597;</a>
+    </footer>
+  </div>
+
+  <script>
+  (() => {
+    'use strict';
+    const $ = id => document.getElementById(id);
+    const D2R = Math.PI / 180;
+
+    const V = {
+      add: (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]],
+      sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
+      mul: (a, s) => [a[0] * s, a[1] * s, a[2] * s],
+      dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
+      cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
+      norm(a) { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }
+    };
+
+    /* 场景：u 与 v 成 60°；两条直线分别位于 z=1 与 z=-0.9 的平行平面内，因此必为异面直线 */
+    const U = [1, 0, 0];
+    const VD = [0.5, Math.sqrt(3) / 2, 0];
+    const A = [-1.7, -1.0, 1.0];
+    const B = [0.25, 1.6, -0.9];
+    const PT = [0, 0, 0];
+
+    const state = {
+      az: -24, el: 20, theta: 6, zoom: 1,
+      playing: true, speed: 12,
+      cones: true, arcs: true, perp: true, grid: true
+    };
+
+    const CX = 480, CY = 322, BASE_SCALE = 118;
+    let scale = BASE_SCALE;
+
+    function project(p) {
+      const a = state.az * D2R, e = state.el * D2R;
+      const ca = Math.cos(a), sa = Math.sin(a), ce = Math.cos(e), se = Math.sin(e);
+      const x = p[0] * ca - p[1] * sa;
+      const y = p[0] * sa + p[1] * ca;
+      const z = p[2];
+      const y2 = y * ce - z * se, z2 = y * se + z * ce;
+      return { x: CX + x * scale, y: CY - y2 * scale, z: z2 };
+    }
+    const pt = p => { const q = project(p); return q.x.toFixed(1) + ',' + q.y.toFixed(1); };
+
+    /* 方向解：|w·u| = |w·v| = cosθ */
+    const E = V.norm(V.add(U, VD));       // (u+v)/√3
+    const N = V.norm(V.sub(U, VD));       // u − v（|u−v| = 1）
+    const PAX = V.norm(V.cross(U, VD));   // u × v 归一化，即公垂线方向
+
+    function candidates(theta) {
+      const c = Math.cos(theta * D2R);
+      const out = [];
+      const push = w => {
+        let q = w.slice();
+        let bi = 0;
+        for (let i = 1; i < 3; i++) if (Math.abs(q[i]) > Math.abs(q[bi])) bi = i;
+        if (q[bi] < 0) q = V.mul(q, -1);
+        if (!out.some(o => V.dot(o, q) > 1 - 1e-6)) out.push(q);
+      };
+      /* 情形 Ⅰ：w·u = w·v = cosθ ⇒ w = t·e + s·p，t = 2cosθ/√3 */
+      const t1 = 2 * c / Math.sqrt(3);
+      if (t1 <= 1 + 1e-9) {
+        const s1 = Math.sqrt(Math.max(0, 1 - t1 * t1));
+        push(V.add(V.mul(E, t1), V.mul(PAX, s1)));
+        push(V.add(V.mul(E, t1), V.mul(PAX, -s1)));
+      }
+      /* 情形 Ⅱ：w·u = −w·v = cosθ ⇒ w = t·n + s·p，t = 2cosθ */
+      const t2 = 2 * c;
+      if (t2 <= 1 + 1e-9) {
+        const s2 = Math.sqrt(Math.max(0, 1 - t2 * t2));
+        push(V.add(V.mul(N, t2), V.mul(PAX, s2)));
+        push(V.add(V.mul(N, t2), V.mul(PAX, -s2)));
+      }
+      return out;
+    }
+
+    function describe(theta, n) {
+      if (n === 0) return { tag: '两锥面分离', cls: 'warn', title: '0 条', text: '两个圆锥面还没有相交，没有任何直线能同时与 a、b 成 θ 角。' };
+      if (n === 1) {
+        if (theta > 89.5) return { tag: '退化为公垂线', cls: '', title: '恰好 1 条', text: 'θ = 90° 时只剩公垂线方向，唯一直线。' };
+        return { tag: '两锥面相切', cls: '', title: '恰好 1 条', text: '以 u 为轴的锥面恰好与以 v 为轴的锥面相切，只有一条公共母线（内切）。' };
+      }
+      if (n === 2) return { tag: '两锥面相交', cls: 'ok', title: '恰好 2 条', text: '两个锥面在两条母线上相交，对应两条候选直线——这正是题目要求的区间。' };
+      if (n === 3) return { tag: '另一侧开始相切', cls: 'warn', title: '恰好 3 条', text: '另一侧的一组锥面也开始相切，多出第三条候选直线。' };
+      return { tag: '两组锥面均相交', cls: '', title: '恰好 4 条', text: '四组锥面两两相交，一共得到四条候选直线。' };
+    }
+
+    function tableKey(theta, n) {
+      if (n === 0) return '0';
+      if (n === 1) return theta > 89.5 ? '90' : '30';
+      if (n === 2) return '45';
+      if (n === 3) return '60';
+      return '75';
+    }
+
+    /* ——— 绘图helpers ——— */
+    function pathOf(points, close) {
+      let d = '';
+      for (let i = 0; i < points.length; i++) d += (i ? 'L' : 'M') + pt(points[i]);
+      return d + (close ? 'Z' : '');
+    }
+    function lineOf(base, dir, t0, t1, step) {
+      const pts = [];
+      for (let t = t0; t <= t1 + 1e-9; t += step) pts.push(V.add(base, V.mul(dir, t)));
+      return pts;
+    }
+    function arcPath(p1, p2, r) {
+      const a1 = Math.atan2(p1.y - CY, p1.x - CX);
+      const a2 = Math.atan2(p2.y - CY, p2.x - CX);
+      let d = a2 - a1;
+      while (d > Math.PI) d -= 2 * Math.PI;
+      while (d < -Math.PI) d += 2 * Math.PI;
+      const mid = a1 + d / 2;
+      const x1 = CX + r * Math.cos(a1), y1 = CY + r * Math.sin(a1);
+      const x2 = CX + r * Math.cos(a2), y2 = CY + r * Math.sin(a2);
+      const xm = CX + (r + 13) * Math.cos(mid), ym = CY + (r + 13) * Math.sin(mid);
+      return {
+        d: 'M' + x1.toFixed(1) + ',' + y1.toFixed(1) + ' A' + r + ',' + r + ' 0 0 ' + (d > 0 ? 1 : 0) + ' ' + x2.toFixed(1) + ',' + y2.toFixed(1),
+        mid: { x: xm, y: ym }
+      };
+    }
+    function coneRays(axis, sign, radius) {
+      const th = state.theta * D2R;
+      const a = V.mul(axis, sign);
+      const helper = Math.abs(a[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0];
+      const e1 = V.norm(V.cross(a, helper));
+      const e2 = V.norm(V.cross(a, e1));
+      const pts = [];
+      const N = 28;
+      for (let i = 0; i < N; i++) {
+        const phi = 2 * Math.PI * i / N;
+        const ring = V.add(V.mul(e1, Math.cos(phi)), V.mul(e2, Math.sin(phi)));
+        const w = V.add(V.mul(a, Math.cos(th)), V.mul(ring, Math.sin(th)));
+        pts.push(V.add(PT, V.mul(w, radius)));
+      }
+      return pts;
+    }
+    function commonPerp() {
+      const n = V.cross(U, VD);
+      const d = V.sub(B, A);
+      const uvn = V.cross(VD, n);
+      const unv = V.cross(U, n);
+      const den = 1 - Math.pow(V.dot(U, VD), 2);
+      const s = V.dot(d, uvn) / den;
+      const t = -V.dot(d, unv) / V.dot(unv, VD);
+      return [V.add(A, V.mul(U, s)), V.add(B, V.mul(VD, t))];
+    }
+
+    /* 候选直线配色刻意避开直线 a（蓝）/ b（琥珀）的主色，避免误读 */
+    const COLORS = ['#e879f9', '#a3e635', '#c084fc', '#fb7185'];
+
+    function render() {
+      const th = state.theta;
+      const out = [];
+      const P = project(PT);
+
+      if (state.grid) {
+        let d = '';
+        for (let i = -4; i <= 4; i++) {
+          d += 'M' + pt([i, -4, 0]) + 'L' + pt([i, 4, 0]);
+          d += 'M' + pt([-4, i, 0]) + 'L' + pt([4, i, 0]);
+        }
+        out.push('<path d="' + d + '" stroke="#2b3d5e" stroke-width="1" fill="none" opacity=".45"/>');
+      }
+
+      if (state.cones) {
+        const R = 2.8;
+        const drawCone = (axis, color) => {
+          [1, -1].forEach(sign => {
+            const pts = coneRays(axis, sign, R);
+            out.push('<path d="' + pathOf([PT].concat(pts), true) + '" fill="' + color + '" opacity=".06" stroke="' + color + '" stroke-opacity=".2" stroke-width="1"/>');
+            let gen = '';
+            for (let i = 0; i < pts.length; i += 4) gen += 'M' + pt(PT) + 'L' + pt(pts[i]);
+            out.push('<path d="' + gen + '" stroke="' + color + '" stroke-width="1" fill="none" opacity=".17"/>');
+          });
+        };
+        drawCone(U, '#38bdf8');
+        drawCone(VD, '#fbbf24');
+      }
+
+      out.push('<path d="' + pathOf(lineOf(A, U, -2.75, 2.75, 0.08), false) + '" stroke="#38bdf8" stroke-width="3.4" fill="none" stroke-linecap="round"/>');
+      out.push('<path d="' + pathOf(lineOf(B, VD, -2.75, 2.75, 0.08), false) + '" stroke="#fbbf24" stroke-width="3.4" fill="none" stroke-linecap="round"/>');
+
+      if (state.perp) {
+        const f = commonPerp();
+        out.push('<path d="' + pathOf(f, false) + '" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="7 6" fill="none" opacity=".7"/>');
+        f.forEach(q => {
+          const s = project(q);
+          out.push('<circle cx="' + s.x.toFixed(1) + '" cy="' + s.y.toFixed(1) + '" r="3.4" fill="#0b1220" stroke="#94a3b8" stroke-width="1.6"/>');
+        });
+      }
+
+      /* 过 P 的方向参考线（u、v 的平行线） */
+      out.push('<path d="' + pathOf([V.mul(U, 1.75), V.mul(U, -1.75)], false) + '" stroke="#8fa2c0" stroke-width="1.3" stroke-dasharray="5 5" opacity=".6" fill="none"/>');
+      out.push('<path d="' + pathOf([V.mul(VD, 1.75), V.mul(VD, -1.75)], false) + '" stroke="#8fa2c0" stroke-width="1.3" stroke-dasharray="5 5" opacity=".6" fill="none"/>');
+
+      const cands = candidates(th);
+      cands.forEach((w, i) => {
+        const c = COLORS[i % COLORS.length];
+        const seg = [V.add(PT, V.mul(w, -3.2)), V.add(PT, V.mul(w, 3.2))];
+        out.push('<path d="' + pathOf(seg, false) + '" stroke="' + c + '" stroke-width="8" opacity=".13" fill="none" stroke-linecap="round"/>');
+        out.push('<path d="' + pathOf(seg, false) + '" stroke="' + c + '" stroke-width="2.8" fill="none" stroke-linecap="round"/>');
+      });
+
+      if (state.arcs && cands.length) {
+        const w = cands[0];
+        const su = V.dot(w, U) >= 0 ? 1 : -1;
+        const sv = V.dot(w, VD) >= 0 ? 1 : -1;
+        const pu = project(V.mul(U, 1)), pv = project(V.mul(VD, 1));
+        const a1 = arcPath(pu, project(V.mul(w, su)), 44);
+        const a2 = arcPath(pv, project(V.mul(w, sv)), 64);
+        out.push('<path d="' + a1.d + '" stroke="#e879f9" stroke-width="1.8" fill="none" opacity=".9"/>');
+        out.push('<path d="' + a2.d + '" stroke="#e879f9" stroke-width="1.8" fill="none" opacity=".9"/>');
+        out.push('<text x="' + a1.mid.x.toFixed(1) + '" y="' + a1.mid.y.toFixed(1) + '" fill="#e879f9" font-size="15" font-weight="700" text-anchor="middle" paint-order="stroke" stroke="#080e1b" stroke-width="4" stroke-linejoin="round">θ</text>');
+        out.push('<text x="' + a2.mid.x.toFixed(1) + '" y="' + a2.mid.y.toFixed(1) + '" fill="#e879f9" font-size="15" font-weight="700" text-anchor="middle" paint-order="stroke" stroke="#080e1b" stroke-width="4" stroke-linejoin="round">θ</text>');
+        const a3 = arcPath(pu, pv, 150);
+        out.push('<path d="' + a3.d + '" stroke="#94a3b8" stroke-width="1.5" fill="none" opacity=".65" stroke-dasharray="4 4"/>');
+        out.push('<text x="' + a3.mid.x.toFixed(1) + '" y="' + a3.mid.y.toFixed(1) + '" fill="#cbd5e1" font-size="14" font-weight="600" text-anchor="middle" paint-order="stroke" stroke="#080e1b" stroke-width="4" stroke-linejoin="round">60°</text>');
+      }
+
+      const tag = (text, p, color, size) => {
+        const q = project(p);
+        return '<text x="' + q.x.toFixed(1) + '" y="' + q.y.toFixed(1) + '" fill="' + color + '" font-size="' + (size || 16) + '" font-weight="700" text-anchor="middle" paint-order="stroke" stroke="#080e1b" stroke-width="5" stroke-linejoin="round">' + text + '</text>';
+      };
+      /* 端点标签放在画面内的一端 */
+      const endLabel = (base, dir, text, color) => {
+        const cand = [V.add(base, V.mul(dir, 2.9)), V.add(base, V.mul(dir, -2.9))];
+        const inside = cand.find(p => {
+          const q = project(p);
+          return q.x > 46 && q.x < 914 && q.y > 46 && q.y < 596;
+        });
+        const p = inside || cand[0];
+        const s = V.dot(V.sub(p, base), dir) > 0 ? 1 : -1;
+        return tag(text, V.add(p, V.mul(dir, 0.32 * s)), color, 18);
+      };
+      out.push(endLabel(A, U, 'a', '#38bdf8'));
+      out.push(endLabel(B, VD, 'b', '#fbbf24'));
+      const subs = ['1', '2', '3', '4'];
+      cands.forEach((w, i) => {
+        const flip = project(V.mul(w, 2.55)).y < P.y ? 1 : -1;
+        out.push(tag('m' + subs[i], V.add(PT, V.mul(w, 2.85 * flip)), COLORS[i % COLORS.length], 16));
+      });
+      out.push('<circle cx="' + P.x.toFixed(1) + '" cy="' + P.y.toFixed(1) + '" r="12" fill="#fbbf24" opacity=".16"/>');
+      out.push('<circle cx="' + P.x.toFixed(1) + '" cy="' + P.y.toFixed(1) + '" r="5.4" fill="#fbbf24" stroke="#0b1220" stroke-width="2"/>');
+      out.push(tag('P', [0, 0, 0.2], '#fde68a', 18));
+
+      $('sceneRoot').innerHTML = out.join('');
+
+      const n = cands.length;
+      const info = describe(th, n);
+      $('hudTheta').textContent = th.toFixed(1) + '°';
+      $('hudCount').textContent = n + ' 条';
+      $('thetaBig').textContent = th.toFixed(1) + '°';
+      $('theta').value = th.toFixed(1);
+      $('statusTag').textContent = info.tag;
+      $('statusTag').className = 'tag' + (info.cls ? ' ' + info.cls : '');
+      $('statusTitle').textContent = info.title;
+      $('statusText').textContent = info.text;
+      renderRuler(th, n);
+      highlightTable(tableKey(th, n));
+    }
+
+    /* ——— 分布尺 ——— */
+    const RX0 = 60, RX1 = 860;
+    const rx = t => RX0 + (t / 90) * (RX1 - RX0);
+    function renderRuler(theta, n) {
+      const y = 78, h = 34;
+      const seg = (a, b, fill, stroke) => '<rect x="' + rx(a).toFixed(1) + '" y="' + y + '" width="' + (rx(b) - rx(a)).toFixed(1) + '" height="' + h + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="1"/>';
+      let s = '';
+      s += seg(0, 30, 'rgba(255,255,255,.04)', 'rgba(148,163,184,.28)');
+      s += seg(30, 60, 'rgba(52,211,153,.22)', 'rgba(52,211,153,.7)');
+      s += seg(60, 90, 'rgba(255,255,255,.04)', 'rgba(148,163,184,.28)');
+      [[30, '1 条'], [60, '3 条'], [90, '1 条']].forEach(pair => {
+        const t = pair[0], lab = pair[1], x = rx(t);
+        s += '<path d="M' + x.toFixed(1) + ',' + (y - 7) + ' l7,7 l-7,7 l-7,-7 Z" fill="#fbbf24" stroke="#0b1220" stroke-width="1.4"/>';
+        s += '<text x="' + x.toFixed(1) + '" y="' + (y - 14) + '" fill="#fbbf24" font-size="12" font-weight="700" text-anchor="middle">' + lab + '</text>';
+      });
+      s += '<text x="' + rx(15).toFixed(1) + '" y="' + (y + 22) + '" fill="#93a4bd" font-size="12.5" text-anchor="middle">0 条</text>';
+      s += '<text x="' + rx(45).toFixed(1) + '" y="' + (y + 22) + '" fill="#6ee7b7" font-size="13.5" font-weight="700" text-anchor="middle">恰好 2 条</text>';
+      s += '<text x="' + rx(75).toFixed(1) + '" y="' + (y + 22) + '" fill="#93a4bd" font-size="12.5" text-anchor="middle">4 条</text>';
+      [0, 15, 30, 45, 60, 75, 90].forEach(t => {
+        const x = rx(t);
+        s += '<line x1="' + x.toFixed(1) + '" y1="' + (y + h) + '" x2="' + x.toFixed(1) + '" y2="' + (y + h + 7) + '" stroke="#54637d" stroke-width="1.2"/>';
+        s += '<text x="' + x.toFixed(1) + '" y="' + (y + h + 22) + '" fill="#8fa2c0" font-size="11.5" text-anchor="middle">' + t + '°</text>';
+      });
+      s += '<path d="M' + rx(30).toFixed(1) + ',' + (y - 40) + ' L' + rx(30).toFixed(1) + ',' + (y - 48) + ' L' + rx(60).toFixed(1) + ',' + (y - 48) + ' L' + rx(60).toFixed(1) + ',' + (y - 40) + '" fill="none" stroke="#34d399" stroke-width="1.6"/>';
+      s += '<text x="' + rx(45).toFixed(1) + '" y="' + (y - 54) + '" fill="#34d399" font-size="12.5" font-weight="700" text-anchor="middle">答案区间 30° &lt; θ &lt; 60°</text>';
+      const x = rx(theta);
+      s += '<line x1="' + x.toFixed(1) + '" y1="' + (y - 6) + '" x2="' + x.toFixed(1) + '" y2="' + (y + h + 6) + '" stroke="#e879f9" stroke-width="2.2"/>';
+      s += '<path d="M' + (x - 7).toFixed(1) + ',' + (y + h + 6) + ' l7,9 l7,-9 Z" fill="#e879f9"/>';
+      s += '<text x="' + x.toFixed(1) + '" y="' + (y + h + 36) + '" fill="#e879f9" font-size="12" font-weight="700" text-anchor="middle">θ = ' + theta.toFixed(1) + '°（' + n + ' 条）</text>';
+      $('rulerRoot').innerHTML = s;
+    }
+
+    function highlightTable(key) {
+      document.querySelectorAll('#regimeTable tbody tr').forEach(r => {
+        r.classList.toggle('hit', r.dataset.key === key);
+      });
+    }
+
+    /* ——— 交互 ——— */
+    const slider = $('theta');
+    slider.addEventListener('input', () => {
+      state.playing = false;
+      state.theta = parseFloat(slider.value);
+      $('play').textContent = '▶ 播放扫描';
+      $('play').setAttribute('aria-pressed', 'false');
+      render();
+    });
+    $('presets').addEventListener('click', e => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      state.theta = parseFloat(b.dataset.t);
+      state.playing = false;
+      $('play').textContent = '▶ 播放扫描';
+      $('play').setAttribute('aria-pressed', 'false');
+      render();
+    });
+    $('play').addEventListener('click', () => {
+      state.playing = !state.playing;
+      $('play').textContent = state.playing ? '⏸ 暂停扫描' : '▶ 播放扫描';
+      $('play').setAttribute('aria-pressed', String(state.playing));
+    });
+    $('speed').addEventListener('change', e => { state.speed = parseFloat(e.target.value); });
+    const bind = (id, key) => $(id).addEventListener('change', e => { state[key] = e.target.checked; render(); });
+    bind('optCones', 'cones');
+    bind('optArcs', 'arcs');
+    bind('optPerp', 'perp');
+    bind('optGrid', 'grid');
+
+    const svg = $('scene');
+    let drag = null;
+    svg.addEventListener('pointerdown', e => {
+      drag = { x: e.clientX, y: e.clientY };
+      svg.setPointerCapture(e.pointerId);
+    });
+    svg.addEventListener('pointermove', e => {
+      if (!drag) return;
+      state.az += (e.clientX - drag.x) * 0.42;
+      state.el = Math.max(-75, Math.min(85, state.el + (e.clientY - drag.y) * 0.32));
+      drag = { x: e.clientX, y: e.clientY };
+      render();
+    });
+    const endDrag = () => { drag = null; };
+    svg.addEventListener('pointerup', endDrag);
+    svg.addEventListener('pointercancel', endDrag);
+    svg.addEventListener('wheel', e => {
+      e.preventDefault();
+      state.zoom = Math.max(0.6, Math.min(2.2, state.zoom * (e.deltaY > 0 ? 0.92 : 1.08)));
+      scale = BASE_SCALE * state.zoom;
+      render();
+    }, { passive: false });
+
+    let last = performance.now(), hold = 0;
+    function tick(now) {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      if (state.playing) {
+        if (hold > 0) hold -= dt;
+        else {
+          state.theta += state.speed * dt;
+          if (state.theta >= 90) { state.theta = 90; hold = 1.1; }
+        }
+        render();
+      }
+      requestAnimationFrame(tick);
+    }
+
+    /* 深链参数：?theta=45&az=-24&el=20&play=0&cones=1&arcs=1 */
+    (() => {
+      const q = new URLSearchParams(location.search);
+      const num = (k, d) => (q.has(k) && !Number.isNaN(parseFloat(q.get(k))) ? parseFloat(q.get(k)) : d);
+      state.theta = Math.max(0, Math.min(90, num('theta', state.theta)));
+      state.az = num('az', state.az);
+      state.el = num('el', state.el);
+      if (q.has('play')) state.playing = q.get('play') !== '0';
+      if (q.has('cones')) state.cones = q.get('cones') !== '0';
+      if (q.has('arcs')) state.arcs = q.get('arcs') !== '0';
+      $('optCones').checked = state.cones;
+      $('optArcs').checked = state.arcs;
+      $('play').textContent = state.playing ? '⏸ 暂停扫描' : '▶ 播放扫描';
+      $('play').setAttribute('aria-pressed', String(state.playing));
+    })();
+
+    render();
+    requestAnimationFrame(tick);
+  })();
+  </script>
+</body>
+</html>
