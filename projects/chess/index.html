@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f8ecd4">
+  <meta name="description" content="手机和电脑上的双人国际象棋。选择执白或执黑，分享链接或二维码邀请朋友在线对弈，也可以同屏轮流下棋。">
+  <title>国际象棋 · 双人对弈</title>
+  <link rel="icon" href="knight.svg">
+  <link rel="stylesheet" href="style.css">
+  <script src="vendor/chess.min.js" defer></script>
+  <script src="game.js" defer></script>
+  <script src="../../js/qrcode.min.js" defer></script>
+  <script src="vendor/peerjs.min.js" defer></script>
+  <script src="match.js" defer></script>
+  <script src="room.js" defer></script>
+  <script src="app.js" defer></script>
+  <script src="online.js" defer></script>
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <symbol id="volume" viewBox="0 0 24 24">
+        <path d="M3 9h4l5-4v14l-5-4H3zM15.6 8.4a5.1 5.1 0 0 1 0 7.2M18.4 5.5a9.2 9.2 0 0 1 0 13"/>
+      </symbol>
+      <symbol id="mute" viewBox="0 0 24 24">
+        <path d="M3 9h4l5-4v14l-5-4H3zM16 10l5 5m0-5-5 5"/>
+      </symbol>
+      <symbol id="gear" viewBox="0 0 24 24">
+        <path d="M10 2.6h4l.5 2.2 2 .9 2.1-1.1 2.7 2.8-1.1 2.1.8 2 2.2.5v4l-2.2.5-.8 2 1.1 2.1-2.7 2.8-2.1-1.1-2 .9-.5 2.2h-4l-.5-2.2-2-.9-2.1 1.1-2.7-2.8 1.1-2.1-.8-2L.8 16v-4l2.2-.5.8-2-1.1-2.1 2.7-2.8 2.1 1.1 2-.9z" transform="translate(1.8 .1) scale(.85)" stroke-width="2"/>
+        <circle cx="12" cy="12" r="3.5"/>
+      </symbol>
+      <symbol id="back" viewBox="0 0 24 24"><path d="M9 5 3.5 10.5 9 16m-5.5-5.5h11a6 6 0 0 1 6 6V19"/></symbol>
+      <symbol id="flip" viewBox="0 0 24 24">
+        <path d="M3 10V5m0 5h5m-4.8-.4A9 9 0 0 1 19 6M21 14v5m0-5h-5m4.8.4A9 9 0 0 1 5 18"/>
+      </symbol>
+      <symbol id="book" viewBox="0 0 24 24">
+        <path d="M5 3.5h14a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H5zM9 3.5v17M3 8h2m-2 8h2M12.5 8.5h4m-4 4h3"/>
+      </symbol>
+      <symbol id="new" viewBox="0 0 24 24">
+        <path d="M5 3v18m0-17c5.5-4 8.5 4 15 0v10c-6.5 4-9.5-4-15 0"/>
+      </symbol>
+      <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+      <symbol id="players" viewBox="0 0 24 24">
+        <circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 5a3 3 0 0 1 0 6m1 3a5.5 5.5 0 0 1 4.5 5.5"/>
+      </symbol>
+      <symbol id="add-player" viewBox="0 0 24 24">
+        <circle cx="8.5" cy="7.5" r="4"/><path d="M2 20v-1a6.5 6.5 0 0 1 13 0v1m4-13v7m-3.5-3.5h7"/>
+      </symbol>
+      <symbol id="shuffle" viewBox="0 0 24 24">
+        <path d="M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2c2 0 3.5-1.4 5-3.5M14 9c1.5-2 2.5-3 4-3h3m-3-3 3 3-3 3"/>
+      </symbol>
+      <!-- Staunton pieces share a profile for the base and a shaded body. -->
+      <linearGradient id="ivory" x1="0" y1="0" x2="0.85" y2="0.4">
+        <stop stop-color="#fffbeb"/><stop offset=".48" stop-color="#fffdf6"/>
+        <stop offset=".83" stop-color="#fff9e8"/><stop offset="1" stop-color="#eadcbc"/>
+      </linearGradient>
+      <linearGradient id="ebony" x1="0" y1="0" x2=".94" y2=".35">
+        <stop stop-color="#444943"/><stop offset=".58" stop-color="#242a29"/>
+        <stop offset="1" stop-color="#151a1b"/>
+      </linearGradient>
+      <g id="base">
+        <path d="M14 48.5q1.2-3.5 6-4h24q4.8.5 6 4l1 3q3 .7 3 4.5v1H10v-1q0-3.8 3-4.5z"/>
+        <path class="detail" d="M14 51.5h36"/>
+      </g>
+      <symbol id="piece-p" viewBox="0 0 64 64">
+        <path d="M17 47q7-7 9-16a10.8 10.8 0 1 1 12 0q2 9 9 16l2 4q3 1 3 6H12q0-5 3-6z"/>
+        <path class="detail" d="M26 31q6 1.5 12 0M16 51h32"/>
+      </symbol>
+      <symbol id="piece-r" viewBox="0 0 64 64">
+        <path d="M12 9h9v7h7V9h8v7h7V9h9v15l-7 5v10l3 7H16l3-7V29l-7-5z"/>
+        <path class="detail" d="M13 24h38M19 29h26M19 39h26"/>
+        <use href="#base"/>
+      </symbol>
+      <symbol id="piece-b" viewBox="0 0 64 64">
+        <circle cx="32" cy="9" r="4"/>
+        <path d="M24 36c-4-2.5-7-6.5-7-10 0-6 8-11 15-15 7 4 15 9 15 15 0 3.5-3 7.5-7 10l6 10H18z"/>
+        <path class="detail" d="m41 17-10 11" style="stroke-width:3.4"/>
+        <rect x="19" y="34" width="26" height="6" rx="3"/>
+        <path class="highlight" d="M22 37h20"/>
+        <use href="#base"/>
+      </symbol>
+      <symbol id="piece-n" viewBox="0 0 64 64">
+        <path d="M16 46c1-11 15-11 15-23l-6 7-7 1-4 5-7-4v-6L20 12l-1-7 9 4C46 8 54 26 51 46z"/>
+        <path class="detail" d="M27 10q16 6 14 34M9 32l4-2M21 19l4-1.5-2 3z"/>
+        <path class="highlight" d="m16 36-2 2-5-3m23-12c0 11-13 13-14 20"/>
+        <use href="#base"/>
+      </symbol>
+      <symbol id="piece-q" viewBox="0 0 64 64">
+        <path d="m9 21 12 10-2-16 9 14 4-19 4 19 9-14-2 16 12-10-9 18 1 7H17l1-7z"/>
+        <path class="detail" d="M18 39q14-4 28 0"/>
+        <circle cx="8" cy="20" r="3.5"/><circle cx="19" cy="13" r="3.5"/>
+        <circle cx="32" cy="9" r="3.5"/><circle cx="45" cy="13" r="3.5"/><circle cx="56" cy="20" r="3.5"/>
+        <use href="#base"/>
+      </symbol>
+      <symbol id="piece-k" viewBox="0 0 64 64">
+        <path d="M30 17v-6h-5V7h5V3h4v4h5v4h-5v6z"/>
+        <path d="M32 14c-8 5-10 12 0 21 10-9 8-16 0-21z"/>
+        <path d="M17 39C-3 21 18 10 32 31 46 10 67 21 47 39l-1 7H18z"/>
+        <path class="detail" d="M17 39q15-6 30 0M32 31v4"/>
+        <path class="highlight" d="M17 36C0 20 19 15 32 32 45 15 64 20 47 36"/>
+        <use href="#base"/>
+      </symbol>
+    </defs>
+  </svg>
+
+  <header>
+    <div class="brand">
+      <img src="knight.svg" width="38" height="44" alt="">
+      <h1>国际象棋</h1>
+      <span class="mode"><svg class="icon"><use href="#players"/></svg>双人对弈</span>
+    </div>
+    <div class="round">第 <b id="round">1</b> 回合</div>
+    <div class="preferences">
+      <button id="online" class="primary" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#add-player"/></svg><span>邀请好友</span></button>
+      <button id="sound" class="circle" aria-label="走棋音效" title="走棋音效" aria-pressed="true"><svg class="icon"><use href="#volume"/></svg></button>
+      <button id="settings" class="circle" aria-label="对局设置" title="对局设置"><svg class="icon"><use href="#gear"/></svg></button>
+    </div>
+  </header>
+
+  <main>
+    <section class="match" aria-label="双人棋局">
+      <div class="player" id="top-player"></div>
+      <div class="frame">
+        <div id="board" role="group" aria-label="国际象棋棋盘"></div>
+      </div>
+      <div class="player" id="bottom-player"></div>
+      <div id="announcement" class="sr-only" role="status"></div>
+    </section>
+    <nav aria-label="对局操作">
+      <button id="undo" class="primary" disabled><svg class="icon"><use href="#back"/></svg>悔棋</button>
+      <button id="rotate"><svg class="icon"><use href="#flip"/></svg>翻转<span>棋盘</span></button>
+      <button id="history"><svg class="icon"><use href="#book"/></svg>棋谱</button>
+      <button id="restart"><svg class="icon"><use href="#new"/></svg>新对局</button>
+    </nav>
+  </main>
+  <noscript>请开启 JavaScript 后再开始对弈。</noscript>
+
+  <dialog id="options" aria-labelledby="options-title">
+    <button class="close" aria-label="关闭"><svg class="icon"><use href="#close"/></svg></button>
+    <h2 id="options-title">对局设置</h2>
+    <label>每步自动翻转棋盘<input id="auto-flip" type="checkbox" role="switch"></label>
+    <label>显示可走位置<input id="hints" type="checkbox" role="switch" checked></label>
+    <label>显示棋盘坐标<input id="coordinates" type="checkbox" role="switch" checked></label>
+    <h3>双人玩法</h3>
+    <p>白方先行。点选己方棋子，再点目标格，或直接拖动棋子。圆点表示可落子，圆环表示可吃子。</p>
+    <p>同屏时可开启自动翻转。在线对弈时，各自的棋子默认在下方。每次悔棋退一步，在线悔棋或重开须经对手同意。</p>
+    <p class="small">王车易位时，让王向车移动两格。兵到达底线时可以选择升变。三次重复局面或达到五十回合规则时自动判和。</p>
+  </dialog>
+  <dialog id="invite" aria-labelledby="invite-title">
+    <button class="close" aria-label="关闭"><svg class="icon"><use href="#close"/></svg></button>
+    <h2 id="invite-title">邀请好友</h2>
+    <p>选择你要执的棋子，白方先走。</p>
+    <div class="colors" role="group" aria-label="选择棋色">
+      <button data-color="w" aria-pressed="true"><svg aria-hidden="true" class="piece w"><use href="#piece-k"/></svg>执白</button>
+      <button data-color="b" aria-pressed="false"><svg aria-hidden="true" class="piece b"><use href="#piece-k"/></svg>执黑</button>
+      <button data-color="random" aria-pressed="false"><svg aria-hidden="true" class="icon"><use href="#shuffle"/></svg>随机</button>
+    </div>
+    <p class="small">新建在线棋局，保留本机的同屏进度。第一位通过链接或二维码成功连接的好友成为对手。</p>
+    <div class="actions"><button class="primary" id="create-room">生成邀请</button></div>
+  </dialog>
+  <dialog id="room-panel" aria-labelledby="room-title">
+    <button class="close" aria-label="收起"><svg class="icon"><use href="#close"/></svg></button>
+    <h2 id="room-title"></h2>
+    <p id="room-info" role="status"></p>
+    <div id="share-panel" hidden>
+      <canvas id="qr" role="img" aria-label="对局邀请二维码"></canvas>
+      <input id="link" aria-label="邀请链接" readonly>
+      <div class="actions">
+        <button id="share" hidden>分享</button>
+        <button class="primary" id="copy">复制链接</button>
+      </div>
+    </div>
+    <div class="actions" id="room-actions">
+      <button id="leave-room">返回同屏</button>
+      <button id="retry" class="primary" hidden>重新连接</button>
+      <button id="swap" class="primary" hidden>申请换色</button>
+    </div>
+  </dialog>
+  <dialog id="offer" aria-labelledby="offer-title">
+    <h2 id="offer-title"></h2>
+    <p id="offer-info"></p>
+    <div class="actions">
+      <button id="decline">拒绝</button>
+      <button id="accept" class="primary">同意</button>
+    </div>
+  </dialog>
+  <dialog id="leave-confirm" aria-labelledby="leave-title">
+    <h2 id="leave-title">结束在线对局？</h2>
+    <p>邀请将失效，双方会断开连接。你的同屏棋局将恢复。</p>
+    <div class="actions"><button class="close">取消</button><button class="primary" id="leave">结束对局</button></div>
+  </dialog>
+  <div id="toast" role="status" hidden></div>
+  <dialog id="record" aria-labelledby="record-title">
+    <button class="close" aria-label="关闭"><svg class="icon"><use href="#close"/></svg></button>
+    <h2 id="record-title">棋谱</h2>
+    <div class="sheet">
+      <table>
+        <thead><tr><th>回合</th><th>白方</th><th>黑方</th></tr></thead>
+        <tbody id="moves"></tbody>
+      </table>
+    </div>
+    <p id="empty">白方走出第一步后，这里会记录双方的走法。</p>
+  </dialog>
+  <dialog id="confirm" aria-labelledby="confirm-title">
+    <h2 id="confirm-title">开始新对局？</h2>
+    <p>当前棋局和棋谱将被清除。</p>
+    <div class="actions">
+      <button class="close">取消</button><button class="primary" id="reset">开始新对局</button>
+    </div>
+  </dialog>
+  <dialog id="promote" aria-labelledby="promote-title">
+    <button class="close" aria-label="取消升变"><svg class="icon"><use href="#close"/></svg></button>
+    <h2 id="promote-title">选择升变棋子</h2>
+    <div class="actions" id="choices"></div>
+  </dialog>
+  <dialog id="end" aria-labelledby="result">
+    <button class="close" aria-label="查看终局棋盘"><svg class="icon"><use href="#close"/></svg></button>
+    <div id="trophy"></div>
+    <h2 id="result"></h2>
+    <p id="reason"></p>
+    <div class="actions">
+      <button id="end-undo">悔棋</button><button class="primary" id="again">再来一局</button>
+    </div>
+  </dialog>
+</body>
+</html>

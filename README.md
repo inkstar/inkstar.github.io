@@ -1,7 +1,7 @@
 ---
 title: Inkstar's Space
 date: 2026-02-18
-updated: 2026-09-22
+updated: 2026-12-13
 ---
 
 # Inkstar's Space
@@ -12,6 +12,11 @@ updated: 2026-09-22
 👉 **[📜 查看站点详细修改日志 (Changelog)](CHANGELOG.md)**
 
 ---
+
+## ♟️ 双人游戏
+
+- **<a href="projects/chess/" target="_blank" rel="noopener">国际象棋 · 双人对弈 ↗</a>**<br>
+  点击「邀请好友」，选择执白、执黑或随机，再分享链接或二维码。第一位连入的好友成为对手，双方可以申请悔棋或重开。也可以共用一台设备，轮流走棋。
 
 ## 🚀 可视化教学交互页面
 

@@ -57,6 +57,9 @@
     * [计数原理、排列组合模型与二项式定理](blog/highschool-combinatorics-guide.md)
     * [概率论、数理统计与随机变量分布](blog/highschool-probability-statistics-guide.md)
 
+* **♟️ 双人游戏**
+  * <a href="projects/chess/" target="_blank" rel="noopener">国际象棋 · 双人对弈 ↗</a>
+
 * **💻 可视化教学交互页面**
   * <a href="projects/skew-lines-angle.html" target="_blank" rel="noopener">异面直线成 θ 角的直线计数实验室 ↗</a>
   * <a href="projects/hyperbola-line/" target="_blank" rel="noopener">直线与双曲线交点动态实验室 ↗</a>
