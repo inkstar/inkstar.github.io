@@ -16,6 +16,7 @@
   <script src="room.js" defer></script>
   <script src="app.js" defer></script>
   <script src="online.js" defer></script>
+  <script src="card.js" defer></script>
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -40,6 +41,10 @@
       <symbol id="new" viewBox="0 0 24 24">
         <path d="M5 3v18m0-17c5.5-4 8.5 4 15 0v10c-6.5 4-9.5-4-15 0"/>
       </symbol>
+      <symbol id="plus" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></symbol>
+      <symbol id="equal" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 10h8m-8 4h8"/></symbol>
+      <symbol id="pencil" viewBox="0 0 24 24"><path d="m5 15 11-11a2.8 2.8 0 0 1 4 4L9 19l-6 2zM14 6l4 4"/></symbol>
+      <symbol id="export" viewBox="0 0 24 24"><path d="M12 15V3m-5 5 5-5 5 5M5 12H3v7a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7h-2"/></symbol>
       <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
       <symbol id="players" viewBox="0 0 24 24">
         <circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 5a3 3 0 0 1 0 6m1 3a5.5 5.5 0 0 1 4.5 5.5"/>
@@ -129,9 +134,12 @@
     </section>
     <nav aria-label="对局操作">
       <button id="undo" class="primary" disabled><svg class="icon"><use href="#back"/></svg>悔棋</button>
-      <button id="rotate"><svg class="icon"><use href="#flip"/></svg>翻转<span>棋盘</span></button>
+      <button id="rotate" aria-label="翻转棋盘"><svg class="icon"><use href="#flip"/></svg>翻转</button>
       <button id="history"><svg class="icon"><use href="#book"/></svg>棋谱</button>
-      <button id="restart"><svg class="icon"><use href="#new"/></svg>新对局</button>
+      <button id="draw"><svg class="icon"><use href="#equal"/></svg>申请和棋</button>
+      <button id="resign"><svg class="icon"><use href="#new"/></svg>投降</button>
+      <button id="show-card" class="primary" hidden><svg class="icon"><use href="#export"/></svg>分享战报</button>
+      <button id="restart"><svg class="icon"><use href="#plus"/></svg>新对局</button>
     </nav>
   </main>
   <noscript>请开启 JavaScript 后再开始对弈。</noscript>
@@ -144,12 +152,13 @@
     <label>显示棋盘坐标<input id="coordinates" type="checkbox" role="switch" checked></label>
     <h3>双人玩法</h3>
     <p>白方先行。点选己方棋子，再点目标格，或直接拖动棋子。圆点表示可落子，圆环表示可吃子。</p>
-    <p>同屏时可开启自动翻转。在线对弈时，各自的棋子默认在下方。每次悔棋退一步，在线悔棋或重开须经对手同意。</p>
+    <p>点玩家旁的铅笔可改昵称。同屏时由当前走棋方申请和棋或投降。在线时双方都可以发起，和棋、悔棋和重开须经对手同意。</p>
     <p class="small">王车易位时，让王向车移动两格。兵到达底线时可以选择升变。三次重复局面或达到五十回合规则时自动判和。</p>
   </dialog>
   <dialog id="invite" aria-labelledby="invite-title">
     <button class="close" aria-label="关闭"><svg class="icon"><use href="#close"/></svg></button>
     <h2 id="invite-title">邀请好友</h2>
+    <label class="nickname-field">你的昵称<input id="invite-name" type="text" maxlength="12" placeholder="选填，最多 12 个字" autocomplete="off"></label>
     <p>选择你要执的棋子，白方先走。</p>
     <div class="colors" role="group" aria-label="选择棋色">
       <button data-color="w" aria-pressed="true"><svg aria-hidden="true" class="piece w"><use href="#piece-k"/></svg>执白</button>
@@ -158,6 +167,22 @@
     </div>
     <p class="small">新建在线棋局，保留本机的同屏进度。第一位通过链接或二维码成功连接的好友成为对手。</p>
     <div class="actions"><button class="primary" id="create-room">生成邀请</button></div>
+  </dialog>
+  <dialog id="edit-name" aria-labelledby="name-title">
+    <form id="name-form">
+      <h2 id="name-title">设置昵称</h2>
+      <input id="nickname" type="text" maxlength="12" aria-label="昵称" autocomplete="off" placeholder="最多 12 个字" enterkeyhint="done">
+      <p class="small">昵称会显示在棋盘和分享战报上。留空则使用默认名称。</p>
+      <div class="actions"><button type="button" class="close">取消</button><button class="primary" type="submit">保存昵称</button></div>
+    </form>
+  </dialog>
+  <dialog id="finish" aria-labelledby="finish-title">
+    <h2 id="finish-title"></h2>
+    <p id="finish-info"></p>
+    <div class="actions">
+      <button id="finish-cancel" class="close">取消</button>
+      <button id="finish-confirm" class="primary"></button>
+    </div>
   </dialog>
   <dialog id="room-panel" aria-labelledby="room-title">
     <button class="close" aria-label="收起"><svg class="icon"><use href="#close"/></svg></button>
@@ -218,9 +243,21 @@
     <button class="close" aria-label="查看终局棋盘"><svg class="icon"><use href="#close"/></svg></button>
     <div id="trophy"></div>
     <h2 id="result"></h2>
+    <p id="scoreline"></p>
     <p id="reason"></p>
+    <div class="actions"><button id="export-card" class="primary"><svg class="icon"><use href="#export"/></svg>分享战报</button></div>
     <div class="actions">
-      <button id="end-undo">悔棋</button><button class="primary" id="again">再来一局</button>
+      <button id="end-undo">悔棋</button><button id="again">再来一局</button>
+    </div>
+  </dialog>
+  <dialog id="card" aria-labelledby="card-title">
+    <button class="close" aria-label="关闭战报"><svg class="icon"><use href="#close"/></svg></button>
+    <h2 id="card-title">分享战报</h2>
+    <img id="card-preview" alt="本局国际象棋战报" hidden>
+    <p id="card-info" class="small" role="status"></p>
+    <div class="actions" id="card-actions" hidden>
+      <button id="save-card">保存图片</button>
+      <button class="primary" id="share-card" hidden>分享图片</button>
     </div>
   </dialog>
 </body>

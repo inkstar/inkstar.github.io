@@ -101,3 +101,43 @@ test('stalemate, insufficient material and the fifty-move rule end the game', ()
     assert.deepEqual(game.outcome(), { reason });
   }
 });
+
+test('player names are sanitized, capped at 12 characters, persisted and locked after game end', () => {
+  const game = new ChessGame();
+  assert.equal(game.rename('w', '  \u202eAlice\n  '), true);
+  assert.equal(game.rename('b', '一二三四五六七八九十十一十二'), true);
+  assert.equal(game.rename('x', 'Nope'), false);
+  assert.equal(game.rename('w', 123), false);
+  assert.deepEqual(game.players, { w: 'Alice', b: '一二三四五六七八九十十一' });
+
+  const restored = new ChessGame(game.save(), game.snapshot());
+  assert.deepEqual(restored.players, game.players);
+
+  assert.equal(game.finish('resign', 'w'), true);
+  assert.equal(game.rename('w', 'Late'), false);
+  assert.equal(game.players.w, 'Alice');
+});
+
+test('resign and agreed draw end the game, survive reload and clear on undo', () => {
+  const resigned = new ChessGame(['e2e4', 'e7e5']);
+  assert.equal(resigned.finish('resign', 'w'), true);
+  assert.deepEqual(resigned.result, { winner: 'b', reason: '白方投降' });
+  assert.deepEqual(resigned.decision, { type: 'resign', color: 'w' });
+  assert.ok(Number.isSafeInteger(resigned.finishedAt));
+  assert.equal(resigned.finish('draw'), false);
+  assert.deepEqual(resigned.legalMoves('g1'), []);
+
+  const restoredResign = new ChessGame(resigned.save(), resigned.snapshot());
+  assert.deepEqual(restoredResign.result, resigned.result);
+  assert.equal(restoredResign.finishedAt, resigned.finishedAt);
+  assert.equal(restoredResign.undo().san, 'e5');
+  assert.equal(restoredResign.result, null);
+  assert.equal(restoredResign.decision, null);
+  assert.equal(restoredResign.finishedAt, null);
+
+  const drawn = new ChessGame(['e2e4']);
+  assert.equal(drawn.finish('draw'), true);
+  assert.deepEqual(drawn.result, { reason: '双方同意和棋' });
+  const restoredDraw = new ChessGame(drawn.save(), drawn.snapshot());
+  assert.deepEqual(restoredDraw.result, { reason: '双方同意和棋' });
+});

@@ -24,7 +24,7 @@ function restore() {
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey));
     if (!Array.isArray(saved?.moves)) return;
-    game = new ChessGame(saved.moves);
+    game = new ChessGame(saved.moves, saved);
     bottom = saved.bottom === 'b' ? 'b' : 'w';
     sound = saved.sound !== false;
     byId('auto-flip').checked = saved.autoFlip === true;
@@ -39,7 +39,7 @@ function save() {
   if (room) return;
   try {
     localStorage.setItem(storageKey, JSON.stringify({
-      moves: game.save(), bottom, sound,
+      ...game.snapshot(), bottom, sound,
       autoFlip: byId('auto-flip').checked,
       hints: byId('hints').checked,
       coordinates: byId('coordinates').checked,
@@ -78,6 +78,34 @@ function resultLabel() {
   return game.result.winner ? names[game.result.winner] + '获胜' : '和棋';
 }
 
+function score(winner) {
+  return winner === 'w' ? '1 – 0' : winner === 'b' ? '0 – 1' : '½ – ½';
+}
+
+function playerName(color) {
+  return game.players[color] || names[color];
+}
+
+function editName(color) {
+  if (game.result || (room && (room.color !== color || !room.ready))) return;
+  byId('name-title').textContent = room ? '我的昵称' : names[color] + '昵称';
+  byId('nickname').value = game.players[color];
+  byId('name-form').onsubmit = event => {
+    event.preventDefault();
+    const name = byId('nickname').value;
+    byId('edit-name').close();
+    if (room) room.act({ type: 'rename', name });
+    else {
+      game.rename(color, name);
+      save();
+      render();
+    }
+  };
+  byId('edit-name').showModal();
+  byId('nickname').focus();
+  byId('nickname').select();
+}
+
 function renderPlayer(element, color) {
   const captured = game.moves.filter(m => m.color === color && m.captured)
     .map(m => piece(opposite(color), m.captured)).join('');
@@ -91,9 +119,27 @@ function renderPlayer(element, color) {
       ? '<span class="badge check">被将军</span>'
       : '<span class="badge">走棋中</span>';
   }
-  const player = room ? (room.color === color ? ' · 我' : ' · 对手') : '';
-  element.innerHTML = piece(color, 'k') + '<strong>' + names[color] + player + '</strong>' +
-    '<span class="captures">' + captured + '</span>' + badge;
+  const mine = room?.color === color;
+  const editable = !game.result && (!room || (mine && room.ready));
+  const identity = document.createElement(editable ? 'button' : 'div');
+  identity.className = 'identity';
+  const side = names[color] + (room ? (mine ? ' · 我' : ' · 对手') : '');
+  const title = document.createElement('strong');
+  title.textContent = game.players[color] || side;
+  identity.append(title);
+  if (game.players[color]) {
+    const label = document.createElement('small');
+    label.textContent = side;
+    identity.append(label);
+  }
+  if (editable) {
+    identity.setAttribute('aria-label', '设置' + names[color] + '昵称');
+    identity.title = '设置昵称';
+    identity.insertAdjacentHTML('beforeend', '<svg class="icon"><use href="#pencil"/></svg>');
+    identity.onclick = () => editName(color);
+  }
+  element.innerHTML = piece(color, 'k') + '<span class="captures">' + captured + '</span>' + badge;
+  element.querySelector('.captures').before(identity);
 }
 
 const squares = Array.from({ length: 64 }, () => {
@@ -141,8 +187,13 @@ function render() {
   const blocked = room && (!room.ready || room.match.offer);
   byId('undo').disabled = !game.moves.length || Boolean(blocked);
   byId('restart').disabled = Boolean(blocked);
+  for (const id of ['draw', 'resign']) {
+    byId(id).disabled = Boolean(blocked);
+    byId(id).hidden = Boolean(game.result);
+  }
+  byId('show-card').hidden = !game.result;
   byId('auto-flip').closest('label').hidden = Boolean(room);
-  byId('round').textContent = game.result ? Math.ceil(game.moves.length / 2) : game.board.moveNumber();
+  byId('round').textContent = game.result ? Math.max(1, Math.ceil(game.moves.length / 2)) : game.board.moveNumber();
   byId('sound').setAttribute('aria-pressed', String(sound));
   byId('sound').querySelector('use').setAttribute('href', sound ? '#volume' : '#mute');
   byId('announcement').textContent = game.result ? resultLabel() + '，' + game.result.reason :
@@ -211,7 +262,7 @@ function undo() {
 
 function reset() {
   if (room) return room.act({ type: 'restart' });
-  game = new ChessGame();
+  game = new ChessGame([], { players: game.players });
   bottom = 'w';
   updatePosition();
 }
@@ -282,10 +333,39 @@ function showResult() {
   const { winner, reason } = game.result;
   byId('trophy').innerHTML = winner ? piece(winner, 'k') : piece('w', 'k') + piece('b', 'k');
   byId('result').textContent = resultLabel();
+  byId('scoreline').textContent = playerName('w') + '　' + score(winner) + '　' + playerName('b');
   byId('reason').textContent = reason + ' · 共 ' + game.moves.length + ' 步';
+  byId('end-undo').hidden = !game.moves.length;
+  byId('end-undo').disabled = byId('undo').disabled;
+  byId('again').disabled = byId('restart').disabled;
   byId('end').showModal();
 }
 
+function confirmFinish(type) {
+  if (game.result) return;
+  const side = room ? room.color : game.board.turn();
+  const resign = type === 'resign';
+  const who = color => game.players[color] ? playerName(color) + '（' + names[color] + '）' : names[color];
+  byId('finish-title').textContent = resign ? '确认投降？' : '申请和棋';
+  byId('finish-info').textContent = resign
+    ? who(side) + '投降后，' + who(opposite(side)) + '将立即获胜。'
+    : who(side) + '申请和棋，请' + who(opposite(side)) + '确认。同意后本局将以和棋结束。';
+  byId('finish-cancel').textContent = resign ? '取消' : '拒绝';
+  byId('finish-confirm').textContent = resign ? '确认投降' : '同意和棋';
+  byId('finish-confirm').classList.toggle('forfeit', resign);
+  byId('finish-confirm').onclick = () => {
+    byId('finish').close();
+    if (room) return room.act({ type });
+    if (game.finish(type, side)) {
+      updatePosition();
+      showResult();
+    }
+  };
+  byId('finish').showModal();
+}
+
+byId('resign').onclick = () => confirmFinish('resign');
+byId('draw').onclick = () => room ? room.act({ type: 'draw' }) : confirmFinish('draw');
 byId('undo').onclick = undo;
 byId('rotate').onclick = () => {
   bottom = opposite(bottom);

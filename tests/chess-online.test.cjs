@@ -88,3 +88,56 @@ test('only the first guest can play and their seat stays locked across disconnec
   next.close();
   late.close();
 });
+
+test('online match supports draw offers, resignation and player renaming across swap and restart', () => {
+  const match = new OnlineMatch({ host: 'w' });
+  assert.equal(match.apply('w', { type: 'rename', name: '白棋手' }), true);
+  assert.equal(match.apply('b', { type: 'rename', name: '黑棋手' }), true);
+  assert.equal(match.version, 0);
+
+  assert.equal(play(match, 'w', 'swap'), true);
+  assert.equal(play(match, 'b', 'accept'), true);
+  assert.equal(match.host, 'b');
+  assert.deepEqual(match.game.players, { w: '黑棋手', b: '白棋手' });
+
+  assert.equal(play(match, 'w', 'move', { from: 'e2', to: 'e4' }), true);
+  assert.equal(play(match, 'b', 'draw'), true);
+  assert.equal(play(match, 'b', 'accept'), false);
+  assert.equal(play(match, 'w', 'accept'), true);
+  assert.deepEqual(match.game.result, { reason: '双方同意和棋' });
+  assert.equal(play(match, 'w', 'draw'), false);
+  assert.equal(play(match, 'b', 'resign'), false);
+  assert.equal(match.apply('w', { type: 'rename', name: '改名失败' }), false);
+
+  assert.equal(play(match, 'w', 'restart'), true);
+  assert.equal(play(match, 'b', 'accept'), true);
+  assert.equal(match.game.result, null);
+  assert.deepEqual(match.game.players, { w: '黑棋手', b: '白棋手' });
+
+  assert.equal(play(match, 'b', 'resign'), true);
+  assert.deepEqual(match.game.result, { winner: 'w', reason: '黑方投降' });
+  const restored = new OnlineMatch(JSON.parse(JSON.stringify(match.snapshot())));
+  assert.deepEqual(restored.game.result, match.game.result);
+  assert.deepEqual(restored.game.players, match.game.players);
+});
+
+test('room syncs player renames without advancing version', t => {
+  const events = [];
+  const room = new ChessRoom('d'.repeat(32), 'w', event => events.push(event));
+  room.peer = { open: true, destroy() {} };
+  t.after(() => room.stop());
+  const conn = new EventEmitter();
+  conn.open = true;
+  conn.messages = [];
+  conn.send = message => conn.messages.push(message);
+  conn.close = () => { conn.open = false; conn.emit('close'); };
+  room.watch(conn);
+  conn.emit('data', { type: 'join', seat: 'e'.repeat(32) });
+
+  conn.emit('data', { type: 'action', action: { type: 'rename', name: '好友', version: 0 } });
+  assert.equal(room.match.version, 0);
+  assert.equal(room.match.game.players.b, '好友');
+  assert.equal(conn.messages.at(-1).event, 'rename');
+  assert.equal(events.at(-1), 'rename');
+  conn.close();
+});

@@ -5,7 +5,7 @@ const onlineButton = byId('online');
 const descriptions = {
   connecting: ['正在连接', '正在建立对局，请稍候。', '连接中'],
   waiting: ['等待好友加入', '请保持页面打开，好友扫码或打开链接即可加入。', '查看邀请'],
-  playing: ['在线对弈', '对手已连接。在线悔棋或重新开局需要对方同意。', '在线对弈'],
+  playing: ['在线对弈', '对手已连接。在线和棋、悔棋和重新开局需要对方同意。', '在线对弈'],
   reconnecting: ['等待连接', '正在尝试恢复连接，请双方保持本页打开。', '等待连接'],
   full: ['房间已满', '已有一位好友加入，此邀请不能再使用。你可以返回同屏，创建自己的邀请。', '房间已满'],
   unsupported: ['浏览器不支持联机', '请使用新版 Safari 或 Chrome 打开邀请链接。', '无法联机'],
@@ -13,6 +13,7 @@ const descriptions = {
   ended: ['对局已结束', '对方已离开，原邀请不再有效。', '已结束'],
 };
 const offerText = {
+  draw: ['和棋', '同意后本局将以和棋结束，双方都可以导出战报。'],
   undo: ['悔棋', '同意后撤回最后一步棋。'],
   restart: ['重新开局', '同意后清空本局棋谱，双方保持原棋色。'],
   swap: ['交换棋色', '同意后交换黑白双方，白方先走。'],
@@ -47,9 +48,11 @@ function showInvite() {
   const code = qrcode(0, 'M');
   code.addData(url);
   code.make();
+  drawQr(byId('qr'), code, 8);
+}
+
+function drawQr(canvas, code, scale) {
   const count = code.getModuleCount();
-  const canvas = byId('qr');
-  const scale = 8;
   canvas.width = canvas.height = (count + 8) * scale;
   const ctx = canvas.getContext('2d');
   ctx.fillStyle = '#fff';
@@ -68,7 +71,7 @@ function showPanel() {
   byId('room-title').textContent = title;
   byId('room-info').textContent = (showSide ? '你执' + names[room.color][0] + '。' : '') + info;
   byId('retry').hidden = !['failed', 'reconnecting'].includes(room.status);
-  byId('swap').hidden = !room.ready || game.moves.length > 0;
+  byId('swap').hidden = !room.ready || game.moves.length > 0 || Boolean(game.result);
   byId('share-panel').hidden = room.status !== 'waiting';
   if (room.status === 'waiting') showInvite();
   byId('leave-room').textContent = room.status === 'playing' ? '结束对局' :
@@ -79,7 +82,7 @@ function showPanel() {
 function showOffer(offer) {
   const mine = offer.by === room.color;
   const [name, detail] = offerText[offer.type];
-  byId('offer-title').textContent = mine ? '已申请' + name : '对方申请' + name;
+  byId('offer-title').textContent = mine ? '已申请' + name : playerName(offer.by) + '申请' + name;
   byId('offer-info').textContent = mine ? '等待对方确认。' + detail : detail;
   byId('decline').textContent = mine ? '取消申请' : '拒绝';
   byId('accept').hidden = mine;
@@ -90,6 +93,12 @@ function showOffer(offer) {
 // In particular the guest never advances the board until a move is accepted.
 function onRoomChange(event, previousMove) {
   const { status, color, match } = room;
+  if (event === 'rename' && status === 'playing') {
+    game = match.game;
+    renderPlayer(byId('top-player'), opposite(bottom));
+    renderPlayer(byId('bottom-player'), bottom);
+    return;
+  }
   const changed = status !== lastStatus;
   const previous = previousMove || game.moves[game.moves.length - 1];
   const accepted = !match.offer && !room.pending;
@@ -101,7 +110,8 @@ function onRoomChange(event, previousMove) {
   lastStatus = status;
   onlineButton.querySelector('span').textContent = descriptions[status][2];
   onlineButton.classList.toggle('connected', status === 'playing');
-  if (changed || match.offer || event) closePanels();
+  const editing = byId('edit-name').open && event === 'move' && !game.result;
+  if ((changed || match.offer || event) && !editing) closePanels();
   if (event === 'move') updatePosition(game.moves[game.moves.length - 1]);
   else if (event === 'undo' && accepted && previous && game.board.get(previous.from)) {
     updatePosition(previous, true);
@@ -111,8 +121,10 @@ function onRoomChange(event, previousMove) {
     if (changed || panel.open) showPanel();
   } else if (match.offer) {
     showOffer(match.offer);
+  } else if (game.result && (changed || event === 'resign' || event === 'draw')) {
+    showResult();
   } else if (changed) {
-    toast('已连接，你执' + names[color][0] + '。' + names[game.board.turn()] + '走棋');
+    toast('已连接，你执' + names[color][0] + '。' + (game.players[color] ? names[game.board.turn()] + '走棋' : '点铅笔设置昵称'));
   } else if (event === 'decline') toast('申请已被拒绝');
   else if (event === 'cancel') toast('申请已取消');
   else if (event === 'swap') toast('已换色，你执' + names[color][0]);
@@ -123,6 +135,10 @@ function startRoom(id, color) {
   localSession = { game, bottom };
   lastColor = lastStatus = null;
   room = new ChessRoom(id, color, onRoomChange);
+  if (color) {
+    room.match.game.rename(color, byId('invite-name').value);
+    room.persist();
+  }
   window.history.replaceState(null, '', '#room=' + id);
   room.connect();
 }

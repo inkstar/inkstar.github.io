@@ -571,3 +571,75 @@ nav button:disabled:not(.primary) { color: #63756b; }
   #room-info { margin: 4px 0 8px; font-size: 14px; }
   #qr { position: absolute; top: 50%; left: 16px; margin: 0; transform: translateY(-50%); width: 178px; }
 }
+
+/* Names and the game toolbar */
+.identity {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  min-width: 0;
+  max-width: 46%;
+  min-height: 42px;
+  border: 0;
+  background: none;
+  text-align: left;
+  line-height: 1.3;
+}
+button.identity { padding-right: 23px; }
+.identity strong { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.identity small { color: #455348; font-size: 12px; white-space: nowrap; font-weight: 500; }
+.identity .icon { position: absolute; right: 1px; width: 16px; height: 16px; color: #476657; }
+.nickname-field { margin: -5px 0 14px; gap: 12px; border: 0; }
+.nickname-field input, #nickname {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 11px;
+  background: #fffdf5;
+  color: var(--ink);
+  font-size: 16px;
+}
+.nickname-field input { flex: 1; }
+#scoreline, #finish-info, #offer-title { overflow-wrap: anywhere; }
+#scoreline { font-size: 18px; font-weight: 600; }
+#end .actions + .actions { margin-top: 10px; }
+#resign { color: #943e29; }
+button.forfeit, button.forfeit:enabled:hover { color: white; background: #943e29; border-color: #842e1e; }
+nav { gap: clamp(4px, var(--size) * .015, 10px); }
+nav button { gap: 3px; font-size: 14px; flex-direction: column; }
+nav button:disabled:not(.primary) { color: #727970; }
+#draw { flex-grow: 1.35; }
+#show-card { flex-grow: 1.7; }
+#restart { flex-grow: 1.13; }
+@media (max-width: 560px), (max-height: 730px) {
+  nav button { font-size: 12px; border-radius: 10px; }
+  nav .icon { width: 18px; height: 18px; }
+}
+@media (max-height: 620px) and (orientation: landscape) {
+  nav {
+    height: min(100%, 168px);
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+    padding: 5px 0;
+  }
+  nav button { flex-direction: row; gap: 4px; }
+  #show-card { grid-row: 3; grid-column: 1/3; }
+  .identity { min-height: 32px; max-width: 46%; }
+  button.identity { padding-right: 15px; }
+  .identity small { font-size: 10px; }
+  .identity .icon { width: 12px; height: 12px; }
+}
+@media (max-width: 375px) and (orientation: portrait) {
+  .identity { max-width: 45%; }
+  .identity strong { font-size: 15px; }
+  .identity small { font-size: 11px; }
+  .nickname-field { font-size: 14px; }
+}
+#card { width: min(440px, 94vw); padding: 20px; }
+#card-title { margin: 0 0 12px; }
+#card-preview { display: block; max-width: 100%; max-height: 58svh; margin: auto; border-radius: 8px; }
+#card-info { text-align: center; margin-top: 8px; }
+#card-actions { margin-top: 12px; }
+#card-actions button:only-child { flex: 1; }

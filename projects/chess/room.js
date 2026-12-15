@@ -150,7 +150,8 @@ class ChessRoom {
           this.setStatus('failed');
           return;
         }
-        this.setStatus('playing', message.event);
+        if (message.event === 'rename' && this.status === 'playing') this.notify('rename');
+        else this.setStatus('playing', message.event);
       }
     });
   }
@@ -169,9 +170,9 @@ class ChessRoom {
     action.version = this.match.version;
     if (this.creator) this.commit(action, this.color);
     else {
-      this.pending = true;
+      if (action.type !== 'rename') this.pending = true;
       this.connection.send({ type: 'action', action });
-      this.notify();
+      if (this.pending) this.notify();
     }
   }
 
