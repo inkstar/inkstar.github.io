@@ -328,70 +328,32 @@ async function handleWordClick(wordEl, event) {
   if (window.innerWidth > 780) positionPopover(rect);
 
   $("#popWord").textContent = rawWord;
-  $("#popPos").textContent = "";
-  $("#popUk").textContent = "...";
-  $("#popUs").textContent = "...";
-  $("#popDefs").innerHTML = `<div class="def-row">查询词典中...</div>`;
-  $("#popPhrases").classList.add("hidden");
-  $("#popForms").classList.add("hidden");
-
+  const row = wordEl.closest(".line-row");
+  const example = row
+    ? state.currentLesson.lines[Number(row.dataset.idx)].text
+    : wordEl.parentElement.textContent.trim();
+  const lesson = state.currentLesson.lessonNumber;
+  const meaning = studentMeaning(rawWord, lesson, example);
+  $("#popDefs").textContent = meaning === "暂无释义" ? "正在查词…" : meaning;
+  $("#popUk").textContent = "";
+  $("#popUs").textContent = "";
+  state.activeWordData = { displayWord: rawWord, word: rawWord, example, meaning };
+  updatePopoverVocabBtn();
   try {
     const data = await lookupWord(rawWord);
     if (wordEl !== state.selectedToken) return;
-    state.activeWordData = {
-      ...data,
-      displayWord: rawWord,
-      example: wordEl.closest(".line-row")?.querySelector(".line-en")?.textContent?.trim() || "",
-    };
-    renderPopoverData(state.activeWordData);
-    requestAnimationFrame(() => { if (state.selectedToken === wordEl) positionPopover(wordEl.getBoundingClientRect()); });
-  } catch (e) {
-    if (state.selectedToken !== wordEl) return;
-    $("#popDefs").innerHTML = `<div class="def-row">词典加载失败</div>`;
+    const brief = studentMeaning(rawWord, lesson, example, data.defs?.[0]?.zh || data.bookMeaning);
+    state.activeWordData = { ...data, displayWord: rawWord, example, meaning: brief };
+    $("#popDefs").textContent = brief;
+    $("#popUk").textContent = data.uk || "";
+    $("#popUs").textContent = data.us || data.uk || "";
+  } catch (_) {
+    if (wordEl !== state.selectedToken) return;
+    $("#popDefs").textContent = meaning;
   }
-}
-
-function renderPopoverData(data) {
-  $("#popWord").textContent = data.displayWord || data.word;
-  const firstPos = data.bookPos || (data.defs && data.defs[0]?.pos) || "";
-  $("#popPos").textContent = firstPos;
-  $("#popPos").classList.toggle("hidden", !firstPos);
-  $("#popUk").textContent = data.uk || "/-/";
-  $("#popUs").textContent = data.us || data.uk || "/-/";
-
-  const defs = data.defs || [];
-  let defsHtml = "";
-  if (defs.length) {
-    defsHtml = defs
-      .map(
-        (d) =>
-          `<div class="def-row"><span class="def-pos">${escapeHtml(d.pos || "")}</span><span>${escapeHtml(d.zh || "")}</span></div>`
-      )
-      .join("");
-  } else if (data.bookMeaning) {
-    defsHtml = `<div class="def-row"><span>${escapeHtml(data.bookMeaning)}</span></div>`;
-  } else {
-    defsHtml = `<div class="def-row">暂无释义</div>`;
-  }
-  $("#popDefs").innerHTML = defsHtml;
-
-  if (data.phrases && data.phrases.length) {
-    $("#popPhrases").innerHTML =
-      `<strong>常用搭配：</strong><br>` +
-      data.phrases.map((p) => `• <b>${escapeHtml(p.en)}</b> ${escapeHtml(p.zh)}`).join("<br>");
-    $("#popPhrases").classList.remove("hidden");
-  } else {
-    $("#popPhrases").classList.add("hidden");
-  }
-
-  if (data.forms && data.forms.length) {
-    $("#popForms").innerHTML = `<strong>词形：</strong>${escapeHtml(data.forms.join(" · "))}`;
-    $("#popForms").classList.remove("hidden");
-  } else {
-    $("#popForms").classList.add("hidden");
-  }
-
-  updatePopoverVocabBtn();
+  requestAnimationFrame(() => {
+    if (state.selectedToken === wordEl) positionPopover(wordEl.getBoundingClientRect());
+  });
 }
 
 function updatePopoverVocabBtn() {
@@ -555,7 +517,14 @@ async function openLesson(num) {
   }
 
   // Vocabulary & Usage Summary Cards below the text
-  const usageCards = lesson.usageSummary || [];
+  // Ignore stray headings and part-of-speech markers from the scanned word lists.
+  lesson.usageSummary = (lesson.usageSummary || [])
+    .filter(card => !/^(?:notes? on the text\b|v\.$)/i.test(card.word))
+    .map(card => ({
+      ...card,
+      meaning: studentMeaning(card.word, num, card.example, card.meaning),
+    }));
+  const usageCards = lesson.usageSummary;
   const usageGrid = $("#usageGrid");
   if (usageCards.length) {
     $("#usageSection").classList.remove("hidden");
@@ -578,29 +547,28 @@ async function openLesson(num) {
         const exHtml = u.example
           ? `<div class="usage-example" data-speak="${escapeHtml(u.example)}" title="点击朗读例句">🔊 ${escapeHtml(u.example)}</div>`
           : "";
-        const noteHtml = u.noteTip ? `<div class="usage-note">💡 ${escapeHtml(u.noteTip)}</div>` : "";
+        const extra = phrasesHtml || formsHtml
+          ? `<details class="usage-extra"><summary>更多用法</summary>${phrasesHtml}${formsHtml}</details>`
+          : "";
 
         return `
           <div class="usage-card">
             <div class="usage-top">
               <div class="usage-word-group">
                 <span class="usage-word" data-speak="${escapeHtml(u.word)}" title="点击朗读">${escapeHtml(u.word)}</span>
-                ${u.pos ? `<span class="usage-pos">${escapeHtml(u.pos)}</span>` : ""}
               </div>
               <div class="usage-actions">
                 <button class="tiny-icon-btn" data-speak="${escapeHtml(u.word)}" title="朗读单词">🔊</button>
                 <button class="tiny-icon-btn usage-add-btn ${saved ? "saved" : ""}" data-word="${escapeHtml(u.word)}">${saved ? "✓ 已收藏" : "+ 生词本"}</button>
               </div>
             </div>
+            <div class="usage-meaning">${escapeHtml(u.meaning)}</div>
             <div class="usage-ipa">
               ${u.uk ? `<span>英 ${escapeHtml(u.uk)}</span>` : ""}
               ${u.us ? `<span>美 ${escapeHtml(u.us)}</span>` : ""}
             </div>
-            <div class="usage-meaning">${escapeHtml(u.meaning || u.bookMeaning || "")}</div>
-            ${phrasesHtml}
-            ${formsHtml}
             ${exHtml}
-            ${noteHtml}
+            ${extra}
           </div>
         `;
       })
@@ -700,7 +668,12 @@ function switchDetailTab(tabName) {
 // Vocabulary Notebook (生词本) & Flashcard Quiz
 // ============================================================================
 async function loadVocabBook() {
-  state.vocabList = staticSite ? localData("vocab", []) : await readJSON("/api/vocab");
+  const saved = staticSite ? localData("vocab", []) : await readJSON("/api/vocab");
+  // Shorten existing entries for display without rewriting the saved records.
+  state.vocabList = saved.map(item => ({
+    ...item,
+    meaning: studentMeaning(item.word, item.lessonNumber, item.example, item.meaning),
+  }));
   state.vocabMap = new Map(state.vocabList.map((v) => [v.word.toLowerCase(), v]));
   updateVocabBadge();
   refreshVocabHighlights();
@@ -758,7 +731,6 @@ function renderVocabDrawer() {
         <div class="vocab-card-top">
           <div>
             <span class="vocab-card-word" data-speak="${escapeHtml(v.word)}">${escapeHtml(v.word)}</span>
-            <span class="usage-pos">${escapeHtml(v.pos || "")}</span>
           </div>
           <div class="usage-actions">
             <button class="tiny-icon-btn" data-speak="${escapeHtml(v.word)}" title="朗读">🔊</button>
@@ -805,7 +777,7 @@ function renderQuiz() {
       ${
         state.quizRevealed
           ? `<div class="quiz-answer">
-              <div><strong>${escapeHtml(item.pos || "")}</strong> ${escapeHtml(item.meaning || "")}</div>
+              <div class="usage-meaning">${escapeHtml(item.meaning || "")}</div>
               ${item.example ? `<div style="font-size:12.5px;color:var(--ink-muted);margin-top:6px;font-style:italic">${escapeHtml(item.example)}</div>` : ""}
             </div>
             <div class="quiz-actions">
@@ -1056,7 +1028,7 @@ function bindEvents() {
           uk: card.uk || "",
           us: card.us || "",
           pos: card.pos || "",
-          meaning: card.meaning || card.bookMeaning || "",
+          meaning: card.meaning,
           lessonNumber: state.currentLesson.lessonNumber,
           example: card.example || "",
         });
@@ -1075,7 +1047,7 @@ function bindEvents() {
             uk: card.uk || "",
             us: card.us || "",
             pos: card.pos || "",
-            meaning: card.meaning || card.bookMeaning || "",
+            meaning: card.meaning,
             lessonNumber: state.currentLesson.lessonNumber,
             example: card.example || "",
           });
@@ -1117,7 +1089,7 @@ function bindEvents() {
     if (state.vocabMap.has(w.toLowerCase())) {
       removeWordFromVocab(w);
     } else {
-      const meaning = (d.defs || []).map((x) => (x.pos ? `${x.pos} ${x.zh}` : x.zh)).join("；") || d.bookMeaning || "";
+      const meaning = d.meaning;
       addWordToVocab({
         word: w,
         uk: d.uk || "",

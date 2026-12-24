@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232c4f8a'/%3E%3Ctext x='32' y='45' text-anchor='middle' fill='white' font-size='36'%3E1%3C/text%3E%3C/svg%3E">
   <title>新概念英语第一册 · 交互式精学平台</title>
-  <link rel="stylesheet" href="./static/styles.css?v=2" />
+  <link rel="stylesheet" href="./static/styles.css?v=3" />
 </head>
 <body>
   <!-- Top Navigation Header -->
@@ -142,10 +142,9 @@
         <section class="study-card usage-section" id="usageSection">
           <div class="card-header-row">
             <div>
-              <h3>✨ 课文词汇与用法归纳</h3>
-              <p class="card-sub">结合本课生词、音标、常用搭配与课文例句系统整理</p>
+              <h3>本课生词</h3>
             </div>
-            <button id="addAllLessonWordsBtn" class="mini-btn accent-outline">+ 本课生词全部加入生词本</button>
+            <button id="addAllLessonWordsBtn" class="mini-btn accent-outline">+ 全部加入生词本</button>
           </div>
           <div class="usage-grid" id="usageGrid"></div>
         </section>
@@ -170,11 +169,11 @@
     <div class="popover-header">
       <div class="popover-word-row">
         <span class="popover-word" id="popWord">handbag</span>
-        <span class="popover-pos" id="popPos">n.</span>
       </div>
       <button class="popover-close" id="popClose" aria-label="关闭">✕</button>
     </div>
 
+    <div class="popover-defs" id="popDefs" aria-live="polite"></div>
     <div class="popover-phonetics">
       <button class="ipa-chip" id="popPlayZh" title="中式女声朗读">
         <span class="ipa-tag">中式</span>
@@ -191,10 +190,6 @@
         <span class="ipa-icon">🔊</span>
       </button>
     </div>
-
-    <div class="popover-defs" id="popDefs"></div>
-    <div class="popover-phrases hidden" id="popPhrases"></div>
-    <div class="popover-forms hidden" id="popForms"></div>
 
     <div class="popover-actions">
       <button id="popVocabBtn" class="popover-vocab-btn">+ 加入生词本</button>
@@ -255,6 +250,7 @@
   <div class="toast hidden" id="toast" role="status"></div>
 
   <script src="./static/storage.js"></script>
-  <script src="./static/app.js?v=2"></script>
+  <script src="./static/meanings.js?v=3"></script>
+  <script src="./static/app.js?v=3"></script>
 </body>
 </html>

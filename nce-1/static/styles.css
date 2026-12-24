@@ -782,9 +782,17 @@ body {
 }
 
 .usage-meaning {
-  font-size: 13.5px;
+  font-size: 17px;
   color: var(--ink);
-  font-weight: 500;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.usage-extra summary {
+  color: var(--accent);
+  font-size: 14px;
+  cursor: pointer;
+  padding: 6px 0;
 }
 
 .usage-phrases {
@@ -824,14 +832,6 @@ body {
 .usage-example:hover {
   border-color: var(--accent);
   color: var(--ink);
-}
-
-.usage-note {
-  font-size: 12px;
-  color: #7c2d12;
-  background: #fff7ed;
-  border-radius: 7px;
-  padding: 5px 8px;
 }
 
 /* Detail Tabs */
@@ -908,15 +908,6 @@ body {
   color: var(--accent);
 }
 
-.popover-pos {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--ink-muted);
-  background: var(--surface-soft);
-  padding: 2px 7px;
-  border-radius: 6px;
-}
-
 .popover-close {
   border: none;
   background: transparent;
@@ -958,31 +949,10 @@ body {
 }
 
 .popover-defs {
-  font-size: 13.5px;
-  margin-bottom: 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-
-.def-row {
-  display: flex;
-  gap: 6px;
-}
-
-.def-pos {
-  color: var(--accent);
-  font-weight: 700;
-  min-width: 28px;
-}
-
-.popover-phrases, .popover-forms {
-  font-size: 12px;
-  color: var(--ink-muted);
-  background: var(--surface-soft);
-  border-radius: 8px;
-  padding: 8px 10px;
-  margin-bottom: 10px;
+  font-size: 20px;
+  font-weight: 650;
+  line-height: 1.4;
+  margin-bottom: 14px;
 }
 
 .popover-vocab-btn {
@@ -1447,7 +1417,7 @@ button:disabled { opacity: .5; cursor: default; }
   .icon-btn, .popover-close { width: 40px; height: 40px; flex-shrink: 0; }
   .filter-tab, .tiny-icon-btn, .ipa-chip, .mini-btn, .detail-tab { min-height: 38px; }
   .line-play-btn, .line-play-btn.small { height: 40px; width: 40px; font-size: 16px; }
-  .usage-example, .usage-phrase-item, .usage-meaning { font-size: 14px; }
+  .usage-example, .usage-phrase-item { font-size: 14px; }
   .usage-phrase-item strong, .word-token { padding-block: 5px; }
   .vocab-drawer { padding-bottom: env(safe-area-inset-bottom); }
   .modal-backdrop { padding: 8px; }
@@ -1503,7 +1473,7 @@ button:disabled { opacity: .5; cursor: default; }
   .popover-vocab-btn { min-height: 42px; }
   .popover-phonetics { margin-bottom: 8px; }
   .ipa-chip { max-width: 100%; }
-  .popover-defs { font-size: 15px; }
+  .popover-defs { font-size: 21px; }
   .vocab-toolbar { gap: 4px; }
   .vocab-toolbar select { padding: 0 4px; }
 }
