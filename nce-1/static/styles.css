@@ -649,6 +649,19 @@ body {
   margin-top: 4px;
 }
 
+/* A leading zero is part of the number and must stay visible. */
+.number-token {
+  background: none;
+  border: 0;
+  color: var(--accent);
+  font: inherit;
+  padding: 2px;
+  cursor: pointer;
+  text-decoration: underline dotted;
+  text-underline-offset: 4px;
+}
+.number-token:active { background: var(--accent-soft); }
+
 /* Clickable Word Token */
 .word-token {
   display: inline;

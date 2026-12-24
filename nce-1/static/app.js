@@ -76,7 +76,7 @@ function playClip(text, accent, session, lesson = null) {
   const query = encodeURIComponent(text.trim());
   const id = lesson ? `lesson-${lesson.lessonNumber}` : state.recordings?.[text.trim().replace(/\s+/g, " ").toLowerCase()];
   const url = staticSite
-    ? `./audio/${accent}/${id}.mp3`
+    ? `./audio/${accent}/${id}.mp3${accent === "zh" ? "?v=2" : ""}`
     : `/api/tts?text=${query}&accent=${accent}&rate=${encodeURIComponent(state.rate)}`;
 
   return new Promise(resolve => {
@@ -105,8 +105,12 @@ function playClip(text, accent, session, lesson = null) {
       if (lesson || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return finish(false);
       speaking = true;
       try {
-        const utterance = new SpeechSynthesisUtterance(text);
-        utterance.lang = { uk: "en-GB", us: "en-US", zh: "zh-CN" }[accent];
+        const digits = "zero one two three four five six seven eight nine".split(" ");
+        const spoken = text.replace(/\b0[0-9]{3,}\b/g, number =>
+          Array.from(number, digit => digits[Number(digit)]).join(" "));
+        const utterance = new SpeechSynthesisUtterance(spoken);
+        utterance.lang = accent === "zh" && /[0-9]/.test(text)
+          ? "en-GB" : { uk: "en-GB", us: "en-US", zh: "zh-CN" }[accent];
         utterance.rate = 1 + parseInt(state.rate, 10) / 100;
         utterance.onend = () => finish(true);
         utterance.onerror = () => finish(false);
@@ -248,10 +252,13 @@ function updatePlayUI() {
 // Tokenize English Text into Clickable Words
 // ============================================================================
 function renderClickableText(text) {
-  // Split preserving English words (including apostrophes like It's, don't)
-  const parts = (text || "").split(/([A-Za-z]+(?:'[A-Za-z]+)?)/g);
+  // Phone numbers play directly without opening the word dictionary.
+  const parts = (text || "").split(/(\b0[0-9]{3,}\b|[A-Za-z]+(?:'[A-Za-z]+)?)/g);
   return parts
     .map((part) => {
+      if (/^0[0-9]{3,}$/.test(part)) {
+        return `<button class="number-token" data-speak="${part}" aria-label="朗读号码 ${part}">${part}</button>`;
+      }
       if (/^[A-Za-z]+(?:'[A-Za-z]+)?$/.test(part)) {
         const lower = part.toLowerCase();
         const inVocab = state.vocabMap.has(lower) ? " in-vocab" : "";
@@ -455,7 +462,7 @@ async function openLesson(num) {
   const request = state.lessonRequest = (state.lessonRequest || 0) + 1;
   let lesson;
   try {
-    lesson = await readJSON(staticSite ? `./data/${num}.json` : `/api/lessons/${num}`);
+    lesson = await readJSON(staticSite ? `./data/${num}.json?v=2` : `/api/lessons/${num}`);
   } catch (_) {
     showToast("课程加载失败，请检查网络后重试");
     return;
@@ -1186,7 +1193,7 @@ async function init() {
   bindEvents();
   const prog = await loadProgress();
   const [recordings] = await Promise.all([
-    staticSite ? readJSON("./audio/index.json") : null,
+    staticSite ? readJSON("./audio/index.json?v=2") : null,
     loadLessonsIndex(), loadVocabBook(),
   ]);
   state.recordings = recordings;
