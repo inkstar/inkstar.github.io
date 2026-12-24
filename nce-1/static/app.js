@@ -4,7 +4,7 @@ const readingView = localData("readingView", {});
 const state = {
   lessonsIndex: [],
   currentLesson: null,
-  accent: "zh", // 默认中式女声 (zh | uk | us)
+  accent: "uk", // 默认英式女声 (uk | us)
   rate: "+0%",
   showTranslation: readingView.translation !== false,
   showIllustrations: readingView.illustrations !== false,
@@ -75,7 +75,7 @@ function playClip(text, accent, session, lesson = null) {
   const query = encodeURIComponent(text.trim());
   const id = lesson ? `lesson-${lesson.lessonNumber}` : state.recordings?.[text.trim().replace(/\s+/g, " ").toLowerCase()];
   const url = staticSite
-    ? `./audio/${accent}/${id}.mp3${accent === "zh" ? "?v=2" : ""}`
+    ? `./audio/${accent}/${id}.mp3`
     : `/api/tts?text=${query}&accent=${accent}&rate=${encodeURIComponent(state.rate)}`;
 
   return new Promise(resolve => {
@@ -108,8 +108,7 @@ function playClip(text, accent, session, lesson = null) {
         const spoken = text.replace(/\b0[0-9]{3,}\b/g, number =>
           Array.from(number, digit => digits[Number(digit)]).join(" "));
         const utterance = new SpeechSynthesisUtterance(spoken);
-        utterance.lang = accent === "zh" && /[0-9]/.test(text)
-          ? "en-GB" : { uk: "en-GB", us: "en-US", zh: "zh-CN" }[accent];
+        utterance.lang = { uk: "en-GB", us: "en-US" }[accent] || "en-GB";
         utterance.rate = 1 + parseInt(state.rate, 10) / 100;
         utterance.onend = () => finish(true);
         utterance.onerror = () => finish(false);
@@ -861,7 +860,7 @@ function exportVocabCsv() {
 async function loadProgress() {
   const prog = staticSite ? localData("progress", {}) : await readJSON("/api/progress");
   state.completedLessons = new Set(prog.completedLessons || []);
-  state.accent = ["uk", "us", "zh"].includes(prog.accent) ? prog.accent : "zh";
+  state.accent = ["uk", "us"].includes(prog.accent) ? prog.accent : "uk";
   if (staticSite && prog.rate) {
     state.rate = prog.rate;
     $("#speedSelect").value = prog.rate;
@@ -919,7 +918,7 @@ function bindEvents() {
       state.accent = btn.dataset.accent;
       updateAccentUI();
       saveProgress({ accent: state.accent });
-      const labels = { zh: "中式女声", uk: "英式女声", us: "美式女声" };
+      const labels = { uk: "英式女声", us: "美式女声" };
       showToast(`已切换为${labels[state.accent]}`);
     });
   });
@@ -1071,9 +1070,6 @@ function bindEvents() {
 
   // Popover controls
   $("#popClose").addEventListener("click", closePopover);
-  $("#popPlayZh")?.addEventListener("click", () => {
-    if (state.activeWordData) playText(state.activeWordData.displayWord || state.activeWordData.word, "zh");
-  });
   $("#popPlayUk").addEventListener("click", () => {
     if (state.activeWordData) playText(state.activeWordData.displayWord || state.activeWordData.word, "uk");
   });
