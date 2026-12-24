@@ -4,7 +4,7 @@ const readingView = localData("readingView", {});
 const state = {
   lessonsIndex: [],
   currentLesson: null,
-  accent: "uk", // 默认英式女声 (uk | us)
+  accent: "us", // 默认美式女声 (us | uk)
   rate: "+0%",
   showTranslation: readingView.translation !== false,
   showIllustrations: readingView.illustrations !== false,
@@ -108,7 +108,7 @@ function playClip(text, accent, session, lesson = null) {
         const spoken = text.replace(/\b0[0-9]{3,}\b/g, number =>
           Array.from(number, digit => digits[Number(digit)]).join(" "));
         const utterance = new SpeechSynthesisUtterance(spoken);
-        utterance.lang = { uk: "en-GB", us: "en-US" }[accent] || "en-GB";
+        utterance.lang = { uk: "en-GB", us: "en-US" }[accent] || "en-US";
         utterance.rate = 1 + parseInt(state.rate, 10) / 100;
         utterance.onend = () => finish(true);
         utterance.onerror = () => finish(false);
@@ -860,7 +860,7 @@ function exportVocabCsv() {
 async function loadProgress() {
   const prog = staticSite ? localData("progress", {}) : await readJSON("/api/progress");
   state.completedLessons = new Set(prog.completedLessons || []);
-  state.accent = ["uk", "us"].includes(prog.accent) ? prog.accent : "uk";
+  state.accent = ["uk", "us"].includes(prog.accent) ? prog.accent : "us";
   if (staticSite && prog.rate) {
     state.rate = prog.rate;
     $("#speedSelect").value = prog.rate;
