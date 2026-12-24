@@ -479,10 +479,8 @@ async function openLesson(num) {
     let html = lesson.lines
       .map((ln, idx) => {
         const spk = ln.speaker ? `<span class="speaker-tag">${escapeHtml(ln.speaker)}</span>` : "";
-        const pairedZh =
-          exactPair && trans[idx]
-            ? `<div class="line-zh">${escapeHtml(trans[idx])}</div>`
-            : "";
+        const zhText = ln.zh || (exactPair ? trans[idx] : "");
+        const pairedZh = zhText ? `<div class="line-zh">${escapeHtml(zhText)}</div>` : "";
         return `
           <div class="line-row" data-idx="${idx}">
             <button class="line-play-btn" data-play-line="${idx}" title="朗读整句">🔊</button>
@@ -494,14 +492,6 @@ async function openLesson(num) {
         `;
       })
       .join("");
-    if (!exactPair && trans.length) {
-      html += `
-        <div class="line-zh" style="margin-top:12px;padding:12px 14px;background:#f8f5ec;border-radius:10px;border:1px solid var(--border);">
-          <div style="font-weight:700;color:var(--accent);margin-bottom:6px;font-size:12.5px;">🇨🇳 参考译文</div>
-          ${trans.map((t) => `<div style="margin-bottom:4px;">${escapeHtml(t)}</div>`).join("")}
-        </div>
-      `;
-    }
     linesEl.innerHTML = html;
   } else {
     linesEl.replaceChildren();
@@ -631,7 +621,10 @@ function renderLessonMedia(lesson, cards) {
             c.caption
               ? `<div class="illus-caption-row">
                   <button class="line-play-btn small" data-speak="${escapeHtml(c.caption)}" title="朗读该句">🔊</button>
-                  <div class="illus-caption-text">${renderClickableText(c.caption)}</div>
+                  <div class="illus-caption-body">
+                    <div class="illus-caption-text">${renderClickableText(c.caption)}</div>
+                    ${c.captionZh ? `<div class="illus-caption-zh line-zh">${escapeHtml(c.captionZh)}</div>` : ""}
+                  </div>
                 </div>`
               : `<div class="hint-text" style="text-align:center;">看图练习（结合本课句型造句）</div>`
           }
