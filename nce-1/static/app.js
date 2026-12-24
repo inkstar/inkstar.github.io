@@ -45,6 +45,63 @@ function escapeHtml(str) {
     .replace(/"/g, "&quot;");
 }
 
+// Split multi-sentence text or long single sentences into individually playable parts
+function splitReadableParts(text) {
+  const clean = (text || "").replace(/\s+/g, " ").trim();
+  if (!clean) return [];
+
+  // 1. Split multiple sentences (protect common abbreviations; do not split parenthetical tags like "(Swedish)")
+  const prot = clean.replace(/\b(Mr|Mrs|Ms|Dr|St|No)\./g, "$1<DOT>");
+  const sents = prot
+    .split(/(?<=[.!?]["'’”]?)\s+(?=[A-Z"'‘“])/)
+    .map((s) => s.replace(/<DOT>/g, ".").trim())
+    .filter((s) => /[A-Za-z]/.test(s));
+  if (sents.length >= 2) return sents;
+
+  // 2. For long single sentences (>= 65 chars), split at natural clause breaks
+  if (clean.length >= 65) {
+    // Prefer splitting before conjunctions after comma, or at semicolons
+    let clauses = clean
+      .split(/(?<=;)\s+|(?<=,)\s+(?=(?:but|and|so|because|when|while|which|who|where|although|though|if|then)\b)/i)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (clauses.length === 1 && clean.includes(", ")) {
+      // Fallback: split at the comma closest to the middle
+      const mid = clean.length / 2;
+      let bestIdx = -1;
+      let bestDist = Infinity;
+      let pos = clean.indexOf(", ");
+      while (pos !== -1) {
+        if (pos >= 18 && clean.length - pos >= 20) {
+          const d = Math.abs(pos - mid);
+          if (d < bestDist) {
+            bestDist = d;
+            bestIdx = pos;
+          }
+        }
+        pos = clean.indexOf(", ", pos + 2);
+      }
+      if (bestIdx !== -1) {
+        clauses = [clean.slice(0, bestIdx + 1).trim(), clean.slice(bestIdx + 2).trim()];
+      }
+    }
+    if (clauses.length >= 2 && clauses.every((c) => c.length >= 16)) {
+      return clauses;
+    }
+  }
+
+  return [clean];
+}
+
+function splitZhSentences(zh) {
+  const clean = (zh || "").trim();
+  if (!clean) return [];
+  return clean
+    .split(/(?<=[。！？?!])/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
 // ============================================================================
 // One persistent element, with play() called directly inside the user's tap.
 // Never await a dictionary request or a bridge callback before starting it.
@@ -480,11 +537,21 @@ async function openLesson(num) {
         const spk = ln.speaker ? `<span class="speaker-tag">${escapeHtml(ln.speaker)}</span>` : "";
         const zhText = ln.zh || (exactPair ? trans[idx] : "");
         const pairedZh = zhText ? `<div class="line-zh">${escapeHtml(zhText)}</div>` : "";
+        const parts = splitReadableParts(ln.text);
+        const enHtml =
+          parts.length >= 2
+            ? parts
+                .map(
+                  (part) =>
+                    `<span class="clause-unit"><button class="clause-play-btn" data-speak="${escapeHtml(part)}" title="单独朗读这句">🔊</button>${renderClickableText(part)}</span>`
+                )
+                .join(" ")
+            : renderClickableText(ln.text);
         return `
           <div class="line-row" data-idx="${idx}">
             <button class="line-play-btn" data-play-line="${idx}" title="朗读整句">🔊</button>
             <div class="line-body">
-              <div class="line-en">${spk}${renderClickableText(ln.text)}</div>
+              <div class="line-en">${spk}${enHtml}</div>
               ${pairedZh}
             </div>
           </div>
@@ -606,27 +673,53 @@ function renderLessonMedia(lesson, cards) {
     return;
   }
 
-  $("#illusSubText").textContent = `共 ${cards.length} 张图文卡片 · 点击图片或 🔊 朗读对应台词，点击单词查音标释义`;
+  $("#illusSubText").textContent = `共 ${cards.length} 张图文卡片 · 点击图片朗读整段，点击每句旁 🔊 分句朗读，点击单词查音标释义`;
   container.innerHTML = `<div class="illus-cards-grid">${cards
     .map((c) => {
       const speakAttr = c.caption ? `data-speak="${escapeHtml(c.caption)}"` : "";
+      let captionHtml = `<div class="hint-text" style="text-align:center;">看图练习（结合本课句型造句）</div>`;
+      if (c.caption) {
+        const parts = splitReadableParts(c.caption);
+        if (parts.length >= 2) {
+          const zhParts = splitZhSentences(c.captionZh);
+          const paired = zhParts.length === parts.length;
+          captionHtml = `
+            <div class="illus-caption-list">
+              ${parts
+                .map(
+                  (part, pIdx) => `
+                  <div class="illus-caption-row">
+                    <button class="line-play-btn small" data-speak="${escapeHtml(part)}" title="单独朗读这句">🔊</button>
+                    <div class="illus-caption-body">
+                      <div class="illus-caption-text">${renderClickableText(part)}</div>
+                      ${paired && zhParts[pIdx] ? `<div class="illus-caption-zh line-zh">${escapeHtml(zhParts[pIdx])}</div>` : ""}
+                    </div>
+                  </div>
+                `
+                )
+                .join("")}
+              ${!paired && c.captionZh ? `<div class="illus-caption-zh line-zh" style="padding-left:36px">${escapeHtml(c.captionZh)}</div>` : ""}
+            </div>
+          `;
+        } else {
+          captionHtml = `
+            <div class="illus-caption-row">
+              <button class="line-play-btn small" data-speak="${escapeHtml(c.caption)}" title="朗读该句">🔊</button>
+              <div class="illus-caption-body">
+                <div class="illus-caption-text">${renderClickableText(c.caption)}</div>
+                ${c.captionZh ? `<div class="illus-caption-zh line-zh">${escapeHtml(c.captionZh)}</div>` : ""}
+              </div>
+            </div>
+          `;
+        }
+      }
       return `
         <div class="illus-card">
-          <div class="illus-img-wrap" ${speakAttr} title="${c.caption ? "点击图片朗读句子" : "情景插图"}">
+          <div class="illus-img-wrap" ${speakAttr} title="${c.caption ? "点击图片朗读全部" : "情景插图"}">
             ${c.number ? `<span class="illus-num-badge">${escapeHtml(c.number)}</span>` : ""}
             <img src="${c.imageUrl}" alt="图 ${c.number || c.index + 1}" loading="lazy" />
           </div>
-          ${
-            c.caption
-              ? `<div class="illus-caption-row">
-                  <button class="line-play-btn small" data-speak="${escapeHtml(c.caption)}" title="朗读该句">🔊</button>
-                  <div class="illus-caption-body">
-                    <div class="illus-caption-text">${renderClickableText(c.caption)}</div>
-                    ${c.captionZh ? `<div class="illus-caption-zh line-zh">${escapeHtml(c.captionZh)}</div>` : ""}
-                  </div>
-                </div>`
-              : `<div class="hint-text" style="text-align:center;">看图练习（结合本课句型造句）</div>`
-          }
+          ${captionHtml}
         </div>
       `;
     })
