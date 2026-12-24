@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232c4f8a'/%3E%3Ctext x='32' y='45' text-anchor='middle' fill='white' font-size='36'%3E1%3C/text%3E%3C/svg%3E">
   <title>新概念英语第一册 · 交互式精学平台</title>
-  <link rel="stylesheet" href="./static/styles.css?v=3" />
+  <link rel="stylesheet" href="./static/styles.css?v=4" />
 </head>
 <body>
   <!-- Top Navigation Header -->
@@ -15,7 +15,7 @@
       <div class="brand">
         <span class="brand-badge">NCE 1</span>
         <div class="brand-text">
-          <h1>新概念英语第一册</h1>
+          <h1>新概念<span>英语第一册</span></h1>
           <span class="brand-sub">First Things First · 交互式精学网站</span>
         </div>
       </div>
@@ -46,8 +46,12 @@
         <span class="progress-dot"></span>
         <span id="progressText">已学 0/144 课</span>
       </div>
+      <div class="view-switches" role="group" aria-label="阅读设置">
+        <button id="illusToggleBtn" aria-controls="illusSection" aria-expanded="true">隐藏插图</button>
+        <button id="transToggleBtn" aria-controls="lessonTitleZh questionZh linesList panel-translation" aria-expanded="true">隐藏译文</button>
+      </div>
       <button id="openVocabBtn" class="vocab-open-btn">
-        <span>📒 生词本</span>
+        <span><span class="vocab-icon">📒 </span>生词本</span>
         <span class="vocab-count" id="vocabCount">0</span>
       </button>
     </div>
@@ -99,8 +103,6 @@
             </button>
             <button id="stopAudioBtn" class="secondary-btn" disabled>⏹ 停止</button>
             <button id="loopToggleBtn" class="secondary-btn" title="开启后循环播放全文">🔁 循环: 关</button>
-            <button id="transToggleBtn" class="secondary-btn active" title="显示或隐藏参考译文">译文: 开</button>
-            <button id="viewPdfBtn" class="secondary-btn" title="查看原书扫描页面">📖 原书扫描</button>
             <button id="markCompleteBtn" class="complete-btn">✓ 标记已学</button>
           </div>
 
@@ -114,23 +116,19 @@
           </div>
         </section>
 
-        <!-- Even-Lesson Illustrations (Scheme 1 & Scheme 2) -->
+        <!-- Lesson illustrations -->
         <section class="illus-section hidden" id="illusSection">
           <div class="card-header-row">
             <div>
               <h3>🎨 课本情景插图</h3>
-              <p class="card-sub" id="illusSubText">看图练习本课句型</p>
-            </div>
-            <div class="illus-mode-switcher">
-              <button class="illus-mode-btn active" data-illus-mode="cards">图文点读</button>
-              <button class="illus-mode-btn" data-illus-mode="sheet">原书整图</button>
+              <p class="card-sub" id="illusSubText">点击图片或 🔊 朗读整句，点击单词查音标释义</p>
             </div>
           </div>
           <div id="illusContent"></div>
         </section>
 
         <!-- Interactive Text Card -->
-        <section class="study-card">
+        <section class="study-card hidden" id="readingSection">
           <div class="card-header-row">
             <h3>📖 交互式课文精读</h3>
             <span class="hint-text">点单词听发音、查释义，点 🔊 听整句</span>
@@ -233,14 +231,14 @@
     </div>
   </aside>
 
-  <!-- Original PDF Page Preview Modal -->
-  <div class="modal-backdrop hidden" id="pdfModal">
+  <!-- Enlarged individual illustration -->
+  <div class="modal-backdrop hidden" id="figureModal">
     <div class="modal-card">
       <div class="modal-header">
-        <h3 id="pdfModalTitle">原书扫描页对照</h3>
-        <button class="icon-btn" id="closePdfModal">✕</button>
+        <h3 id="figureModalTitle">课文插图</h3>
+        <button class="icon-btn" id="closeFigureModal" aria-label="关闭插图">✕</button>
       </div>
-      <div class="modal-body" id="pdfModalBody"></div>
+      <div class="modal-body" id="figureModalBody"></div>
     </div>
   </div>
 
@@ -251,6 +249,6 @@
 
   <script src="./static/storage.js"></script>
   <script src="./static/meanings.js?v=3"></script>
-  <script src="./static/app.js?v=3"></script>
+  <script src="./static/app.js?v=4"></script>
 </body>
 </html>

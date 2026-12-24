@@ -1,11 +1,13 @@
 /* 新概念英语第一册 · 交互式学习平台 Frontend */
 
+const readingView = localData("readingView", {});
 const state = {
   lessonsIndex: [],
   currentLesson: null,
   accent: "zh", // 默认中式女声 (zh | uk | us)
   rate: "+0%",
-  showTranslation: true,
+  showTranslation: readingView.translation !== false,
+  showIllustrations: readingView.illustrations !== false,
   loopFull: false,
   filter: "all",
   searchQuery: "",
@@ -19,9 +21,6 @@ const state = {
   playSessionId: 0,
   // Popover
   activeWordData: null,
-  // Even-lesson illustration mode ("cards" | "sheet")
-  illusMode: "cards",
-  currentMedia: null,
   // Quiz
   quizIdx: 0,
   quizRevealed: false,
@@ -460,37 +459,29 @@ async function openLesson(num) {
     $("#questionBanner").classList.add("hidden");
   }
 
-  // Even-Lesson Illustrations (Scheme 1 & Scheme 2)
-  if (!lesson.isOdd) {
-    $("#illusSection").classList.remove("hidden");
-    $("#illusContent").innerHTML = `<div class="empty-state">正在加载本课情景插图...</div>`;
-    state.currentMedia = null;
-    readJSON(staticSite ? `./figures/${lesson.lessonNumber}.json` : `/api/lesson-media/${lesson.lessonNumber}`)
-      .then((media) => {
-        if (state.currentLesson?.lessonNumber !== lesson.lessonNumber) return;
-        state.currentMedia = media;
-        renderLessonMedia();
-      })
-      .catch(() => {
-        if (state.currentLesson !== lesson) return;
-        $("#illusContent").innerHTML = `<div class="empty-state">插图加载失败</div>`;
-      });
-  } else {
-    state.currentMedia = null;
-    $("#illusSection").classList.add("hidden");
-  }
+  // Load cropped illustrations for both odd and even lessons.
+  $("#illusSection").classList.add("hidden");
+  $("#illusContent").replaceChildren();
+  readJSON(staticSite ? `./figures/${num}.json` : `/api/lesson-media/${num}`)
+    .then(media => {
+      if (state.currentLesson === lesson) renderLessonMedia(lesson, media.cards || []);
+    })
+    .catch(() => {
+      if (state.currentLesson === lesson && state.showIllustrations) showToast("本课插图加载失败");
+    });
 
-  // Interactive Lines
+  // Keep even-lesson audio available without rendering a second set of sentences.
   const linesEl = $("#linesList");
+  $("#readingSection").classList.toggle("hidden", !lesson.isOdd);
   const trans = lesson.translation || [];
-  if (lesson.lines && lesson.lines.length) {
-    const exactPair = lesson.isOdd && trans.length === lesson.lines.length;
+  if (lesson.isOdd && lesson.lines?.length) {
+    const exactPair = trans.length === lesson.lines.length;
     let html = lesson.lines
       .map((ln, idx) => {
         const spk = ln.speaker ? `<span class="speaker-tag">${escapeHtml(ln.speaker)}</span>` : "";
         const pairedZh =
           exactPair && trans[idx]
-            ? `<div class="line-zh ${state.showTranslation ? "" : "hidden"}">${escapeHtml(trans[idx])}</div>`
+            ? `<div class="line-zh">${escapeHtml(trans[idx])}</div>`
             : "";
         return `
           <div class="line-row" data-idx="${idx}">
@@ -505,7 +496,7 @@ async function openLesson(num) {
       .join("");
     if (!exactPair && trans.length) {
       html += `
-        <div class="line-zh ${state.showTranslation ? "" : "hidden"}" style="margin-top:12px;padding:12px 14px;background:#f8f5ec;border-radius:10px;border:1px solid var(--border);">
+        <div class="line-zh" style="margin-top:12px;padding:12px 14px;background:#f8f5ec;border-radius:10px;border:1px solid var(--border);">
           <div style="font-weight:700;color:var(--accent);margin-bottom:6px;font-size:12.5px;">🇨🇳 参考译文</div>
           ${trans.map((t) => `<div style="margin-bottom:4px;">${escapeHtml(t)}</div>`).join("")}
         </div>
@@ -513,7 +504,7 @@ async function openLesson(num) {
     }
     linesEl.innerHTML = html;
   } else {
-    linesEl.innerHTML = `<div class="empty-state">本课以看图句型操练为主，可点击上方「📖 原书扫描」查看原图，或在下方查看本课词汇与书面练习。</div>`;
+    linesEl.replaceChildren();
   }
 
   // Vocabulary & Usage Summary Cards below the text
@@ -596,65 +587,103 @@ async function openLesson(num) {
     : `<div class="empty-state">本课无书面练习（偶数课包含书面练习）</div>`;
 
   // Auto-select most useful detail tab
-  const defaultTab = lesson.notes?.length ? "notes" : lesson.exercises?.length ? "exercises" : "translation";
-  switchDetailTab(defaultTab);
+  updateDetailTabs(true);
 
   renderSidebar();
   setCatalog(false);
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-function renderLessonMedia() {
-  const media = state.currentMedia;
-  if (!media) return;
+function renderLessonMedia(lesson, cards) {
+  if (!cards.length) return;
   const container = $("#illusContent");
-  $$(".illus-mode-btn").forEach((b) => b.classList.toggle("active", b.dataset.illusMode === state.illusMode));
-
-  if (state.illusMode === "cards") {
-    if (media.cards && media.cards.length >= 2) {
-      $("#illusSubText").textContent = `共 ${media.cards.length} 张卡片，点带有图注的图片听发音，点单词查释义`;
-      container.innerHTML = `<div class="illus-cards-grid">${media.cards
-        .map((c) => {
-          const speakAttr = c.caption ? `data-speak="${escapeHtml(c.caption)}"` : "";
-          return `
-            <div class="illus-card">
-              <div class="illus-img-wrap" ${speakAttr} title="${c.caption ? "点击图片朗读句子" : "情景插图"}">
-                ${c.number ? `<span class="illus-num-badge">${escapeHtml(c.number)}</span>` : ""}
-                <img src="${c.imageUrl}" alt="图 ${c.number || c.index + 1}" loading="lazy" />
-              </div>
-              ${
-                c.caption
-                  ? `<div class="illus-caption-row">
-                      <button class="line-play-btn small" data-speak="${escapeHtml(c.caption)}" title="朗读该句">🔊</button>
-                      <div class="illus-caption-text">${renderClickableText(c.caption)}</div>
-                    </div>`
-                  : `<div class="hint-text" style="text-align:center;">看图练习（结合本课句型造句）</div>`
-              }
-            </div>
-          `;
-        })
-        .join("")}</div>`;
-      return;
+  $("#illusSection").classList.remove("hidden");
+  // A single cropped picture can be enlarged. There is no full-page fallback.
+  if (cards.length === 1) {
+    $("#illusSubText").textContent = "点击插图可放大查看";
+    container.innerHTML = `
+      <div class="illus-banner-wrap">
+        <img src="${cards[0].imageUrl}" alt="Lesson ${lesson.lessonNumber} 插图" id="illusBannerImg" title="点击放大查看" />
+      </div>
+    `;
+    const img = $("#illusBannerImg");
+    if (img) {
+      img.onclick = () => {
+        $("#figureModalTitle").textContent = `Lesson ${lesson.lessonNumber} · 课文插图`;
+        $("#figureModalBody").innerHTML = `<img src="${cards[0].imageUrl}" alt="课文插图" />`;
+        $("#figureModal").classList.remove("hidden");
+      };
     }
-    // Fallback to sheet if page has no bordered grid
-    $("#illusSubText").textContent = "本课显示原书插图，点图片放大查看";
-  } else {
-    $("#illusSubText").textContent = "点图片放大查看，向下滑动可点读句型";
+    return;
   }
 
-  container.innerHTML = `
-    <div class="illus-sheet-wrap">
-      <img src="${media.sheetUrl}" alt="Lesson ${media.lessonNumber} 插图" id="illusSheetImg" title="点击放大查看" />
-    </div>
-  `;
-  const img = $("#illusSheetImg");
-  if (img) {
-    img.onclick = () => {
-      $("#pdfModalTitle").textContent = `Lesson ${media.lessonNumber} · 高清原书插图`;
-      $("#pdfModalBody").innerHTML = `<img src="${media.sheetUrl}" alt="高清插图" />`;
-      $("#pdfModal").classList.remove("hidden");
-    };
+  $("#illusSubText").textContent = `共 ${cards.length} 张图文卡片 · 点击图片或 🔊 朗读对应台词，点击单词查音标释义`;
+  container.innerHTML = `<div class="illus-cards-grid">${cards
+    .map((c) => {
+      const speakAttr = c.caption ? `data-speak="${escapeHtml(c.caption)}"` : "";
+      return `
+        <div class="illus-card">
+          <div class="illus-img-wrap" ${speakAttr} title="${c.caption ? "点击图片朗读句子" : "情景插图"}">
+            ${c.number ? `<span class="illus-num-badge">${escapeHtml(c.number)}</span>` : ""}
+            <img src="${c.imageUrl}" alt="图 ${c.number || c.index + 1}" loading="lazy" />
+          </div>
+          ${
+            c.caption
+              ? `<div class="illus-caption-row">
+                  <button class="line-play-btn small" data-speak="${escapeHtml(c.caption)}" title="朗读该句">🔊</button>
+                  <div class="illus-caption-text">${renderClickableText(c.caption)}</div>
+                </div>`
+              : `<div class="hint-text" style="text-align:center;">看图练习（结合本课句型造句）</div>`
+          }
+        </div>
+      `;
+    })
+    .join("")}</div>`;
+}
+
+function updateDetailTabs(reset = false) {
+  const lesson = state.currentLesson;
+  if (!lesson) return;
+  const tabs = $$(".detail-tab");
+  for (const tab of tabs) {
+    const name = tab.dataset.tab;
+    const available = lesson[name]?.length && (name !== "translation" || state.showTranslation);
+    tab.classList.toggle("hidden", !available);
   }
+  const active = !reset && $(".detail-tab.active:not(.hidden)");
+  const next = active || $(".detail-tab:not(.hidden)");
+  $(".detail-tabs-card").classList.toggle("hidden", !next);
+  switchDetailTab(next?.dataset.tab);
+}
+
+function applyReadingView() {
+  document.body.classList.toggle("hide-translations", !state.showTranslation);
+  document.body.classList.toggle("hide-illustrations", !state.showIllustrations);
+  for (const [selector, label, visible] of [
+    ["#transToggleBtn", "译文", state.showTranslation],
+    ["#illusToggleBtn", "插图", state.showIllustrations],
+  ]) {
+    const btn = $(selector);
+    btn.textContent = (visible ? "隐藏" : "显示") + label;
+    btn.setAttribute("aria-expanded", String(visible));
+  }
+  updateDetailTabs();
+}
+
+function toggleReadingView(key) {
+  // Keep the first visible English sentence in place as Chinese lines reflow.
+  const top = $(".topbar").getBoundingClientRect().bottom;
+  const anchor = $$(".line-row, .usage-card, .detail-tabs-card").find(el => {
+    const rect = el.getBoundingClientRect();
+    return rect.top <= top + 16 && rect.bottom > top;
+  });
+  const before = anchor?.getBoundingClientRect().top;
+  state[key] = !state[key];
+  applyReadingView();
+  if (anchor && anchor.getClientRects().length) {
+    window.scrollBy(0, anchor.getBoundingClientRect().top - before);
+  }
+  saveLocal("readingView", { translation: state.showTranslation, illustrations: state.showIllustrations });
 }
 
 function switchDetailTab(tabName) {
@@ -959,12 +988,8 @@ function bindEvents() {
     $("#loopToggleBtn").textContent = state.loopFull ? "🔁 循环: 开" : "🔁 循环: 关";
   });
 
-  $("#transToggleBtn").addEventListener("click", () => {
-    state.showTranslation = !state.showTranslation;
-    $("#transToggleBtn").classList.toggle("active", state.showTranslation);
-    $("#transToggleBtn").textContent = state.showTranslation ? "译文: 开" : "译文: 关";
-    $$(".line-zh").forEach((el) => el.classList.toggle("hidden", !state.showTranslation));
-  });
+  $("#transToggleBtn").addEventListener("click", () => toggleReadingView("showTranslation"));
+  $("#illusToggleBtn").addEventListener("click", () => toggleReadingView("showIllustrations"));
 
   $("#playQuestionBtn").addEventListener("click", () => {
     if (state.currentLesson?.questionEn) playText(state.currentLesson.questionEn);
@@ -987,21 +1012,9 @@ function bindEvents() {
     $("#markCompleteBtn").textContent = isDone ? "✓ 已学完本课" : "✓ 标记已学";
   });
 
-  // Original PDF page preview modal
-  $("#viewPdfBtn").addEventListener("click", () => {
-    stopAudio();
-    const pages = state.currentLesson?.pdfPages || [];
-    if (!pages.length) return;
-    $("#pdfModalTitle").textContent = `Lesson ${state.currentLesson.lessonNumber} · 原书扫描页 (PDF 第 ${pages.join(", ")} 页)`;
-    $("#pdfModalBody").innerHTML = pages
-      .map((p) => `<img src="${staticSite ? `./pages/${p}.png` : `/api/page-image/${p}`}" alt="PDF 第 ${p} 页" loading="lazy" />`)
-      .join("");
-    $("#pdfModal").classList.remove("hidden");
-  });
-
-  $("#closePdfModal").addEventListener("click", () => $("#pdfModal").classList.add("hidden"));
-  $("#pdfModal").addEventListener("click", (e) => {
-    if (e.target.id === "pdfModal") $("#pdfModal").classList.add("hidden");
+  $("#closeFigureModal").addEventListener("click", () => $("#figureModal").classList.add("hidden"));
+  $("#figureModal").addEventListener("click", (e) => {
+    if (e.target.id === "figureModal") $("#figureModal").classList.add("hidden");
   });
 
   // Delegated clicks inside main content (word click, line play, usage speak, add vocab)
@@ -1056,14 +1069,6 @@ function bindEvents() {
     }
     await loadVocabBook();
     showToast(added ? `已批量加入 ${added} 个本课生词` : "本课生词已全部在生词本中");
-  });
-
-  // Even-lesson illustration mode toggle (Scheme 1 vs Scheme 2)
-  $$(".illus-mode-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      state.illusMode = btn.dataset.illusMode;
-      renderLessonMedia();
-    });
   });
 
   // Detail tabs
@@ -1162,6 +1167,7 @@ function bindEvents() {
 }
 
 async function init() {
+  applyReadingView();
   bindEvents();
   const prog = await loadProgress();
   const [recordings] = await Promise.all([
