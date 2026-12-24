@@ -5,7 +5,7 @@ const state = {
   lessonsIndex: [],
   currentLesson: null,
   accent: "us", // 默认美式女声 (us | uk)
-  rate: "+0%",
+  speed: 1.0,   // 连续语速 0.50x - 1.50x
   showTranslation: readingView.translation !== false,
   showIllustrations: readingView.illustrations !== false,
   loopFull: false,
@@ -122,9 +122,19 @@ function stopAudio() {
 }
 
 function setPlaybackSpeed() {
-  const speed = staticSite ? 1 + parseInt(state.rate, 10) / 100 : 1;
+  const speed = Math.max(0.5, Math.min(1.5, Number(state.speed) || 1.0));
   state.audio.defaultPlaybackRate = speed;
   state.audio.playbackRate = speed;
+}
+
+function updateSpeedUI() {
+  const speed = Math.max(0.5, Math.min(1.5, Number(state.speed) || 1.0));
+  state.speed = Math.round(speed * 100) / 100;
+  const slider = $("#speedRange");
+  const label = $("#speedValue");
+  if (slider) slider.value = String(state.speed);
+  if (label) label.textContent = `${state.speed.toFixed(2)}x`;
+  setPlaybackSpeed();
 }
 
 function playClip(text, accent, session, lesson = null) {
@@ -133,7 +143,7 @@ function playClip(text, accent, session, lesson = null) {
   const id = lesson ? `lesson-${lesson.lessonNumber}` : state.recordings?.[text.trim().replace(/\s+/g, " ").toLowerCase()];
   const url = staticSite
     ? `./audio/${accent}/${id}.mp3`
-    : `/api/tts?text=${query}&accent=${accent}&rate=${encodeURIComponent(state.rate)}`;
+    : `/api/tts?text=${query}&accent=${accent}&rate=%2B0%25`;
 
   return new Promise(resolve => {
     let finished = false;
@@ -166,7 +176,7 @@ function playClip(text, accent, session, lesson = null) {
           Array.from(number, digit => digits[Number(digit)]).join(" "));
         const utterance = new SpeechSynthesisUtterance(spoken);
         utterance.lang = { uk: "en-GB", us: "en-US" }[accent] || "en-US";
-        utterance.rate = 1 + parseInt(state.rate, 10) / 100;
+        utterance.rate = state.speed || 1.0;
         utterance.onend = () => finish(true);
         utterance.onerror = () => finish(false);
         timer = setTimeout(() => finish(false), 12000 + text.length * 200);
@@ -954,10 +964,12 @@ async function loadProgress() {
   const prog = staticSite ? localData("progress", {}) : await readJSON("/api/progress");
   state.completedLessons = new Set(prog.completedLessons || []);
   state.accent = ["uk", "us"].includes(prog.accent) ? prog.accent : "us";
-  if (staticSite && prog.rate) {
-    state.rate = prog.rate;
-    $("#speedSelect").value = prog.rate;
+  if (typeof prog.speed === "number" && prog.speed >= 0.5 && prog.speed <= 1.5) {
+    state.speed = prog.speed;
+  } else if (typeof prog.rate === "string" && /^[+-]\d+%$/.test(prog.rate)) {
+    state.speed = Math.max(0.5, Math.min(1.5, 1 + parseInt(prog.rate, 10) / 100));
   }
+  updateSpeedUI();
   updateAccentUI();
   updateProgressUI();
   return prog;
@@ -1016,14 +1028,21 @@ function bindEvents() {
     });
   });
 
-  // Speed selector
-  $("#speedSelect").addEventListener("change", (e) => {
-    state.rate = e.target.value;
-    if (staticSite) {
-      setPlaybackSpeed();
-      saveProgress({ rate: state.rate });
-    }
-    showToast(`语速已调整为 ${e.target.options[e.target.selectedIndex].text}`);
+  // Continuous speed slider (0.5x - 1.5x)
+  const speedRange = $("#speedRange");
+  speedRange.addEventListener("input", (e) => {
+    state.speed = parseFloat(e.target.value);
+    updateSpeedUI();
+  });
+  speedRange.addEventListener("change", () => {
+    saveProgress({ speed: state.speed });
+    showToast(`语速已调整为 ${state.speed.toFixed(2)}x`);
+  });
+  $("#speedValue").addEventListener("dblclick", () => {
+    state.speed = 1.0;
+    updateSpeedUI();
+    saveProgress({ speed: 1.0 });
+    showToast("语速已恢复为 1.00x");
   });
 
   // Sidebar search & filter

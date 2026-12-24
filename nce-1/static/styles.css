@@ -174,14 +174,22 @@ body {
   padding: 4px 10px;
 }
 
-.speed-switcher select {
-  border: none;
-  background: transparent;
+.speed-switcher input[type="range"] {
+  width: 86px;
+  accent-color: var(--accent);
+  cursor: pointer;
+  margin: 0;
+}
+
+.speed-value {
+  min-width: 38px;
+  text-align: right;
   font-size: 12.5px;
-  font-weight: 600;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
   color: var(--ink);
   cursor: pointer;
-  outline: none;
+  user-select: none;
 }
 
 .progress-pill {
@@ -1500,7 +1508,7 @@ button:disabled { opacity: .5; cursor: default; }
   .accent-switcher { flex: 1; max-width: 330px; }
   .accent-btn { flex: 1; padding: 8px 2px; white-space: nowrap; font-size: 13px; }
   .speed-switcher { min-height: 40px; padding: 4px 8px; }
-  .speed-switcher select { min-height: 30px; font-size: 14px; }
+  .speed-switcher input[type="range"] { width: 68px; }
   .main-content { padding: 12px 10px calc(80px + env(safe-area-inset-bottom)); }
   .lesson-container { gap: 12px; }
   .lesson-hero, .study-card { padding: 14px; }
