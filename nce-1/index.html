@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-static>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232c4f8a'/%3E%3Ctext x='32' y='45' text-anchor='middle' fill='white' font-size='36'%3E1%3C/text%3E%3C/svg%3E">
+  <title>新概念英语第一册 · 交互式精学平台</title>
+  <link rel="stylesheet" href="./static/styles.css" />
+</head>
+<body>
+  <!-- Top Navigation Header -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <button id="sidebarToggle" aria-expanded="false" aria-controls="sidebar" class="icon-btn mobile-only" title="课程目录" aria-label="课程目录">☰</button>
+      <div class="brand">
+        <span class="brand-badge">NCE 1</span>
+        <div class="brand-text">
+          <h1>新概念英语第一册</h1>
+          <span class="brand-sub">First Things First · 交互式精学网站</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="topbar-center">
+      <div class="accent-switcher" role="group" aria-label="发音选择">
+        <span class="switcher-label">女声发音</span>
+        <button class="accent-btn active" data-accent="zh" title="默认：中式读音女声 (Xiaoyi)">🇨🇳 中式</button>
+        <button class="accent-btn" data-accent="uk" title="英式发音女声 (Hollie)">🇬🇧 英式</button>
+        <button class="accent-btn" data-accent="us" title="美式发音女声 (Jenny)">🇺🇸 美式</button>
+      </div>
+
+      <div class="speed-switcher" title="语速调节">
+        <label for="speedSelect">语速</label>
+        <select id="speedSelect">
+          <option value="-25%">0.75x</option>
+          <option value="-10%">0.9x</option>
+          <option value="+0%" selected>1.0x</option>
+          <option value="+15%">1.15x</option>
+          <option value="+25%">1.25x</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="topbar-right">
+      <div class="progress-pill" id="progressPill" title="已学课程进度">
+        <span class="progress-dot"></span>
+        <span id="progressText">已学 0/144 课</span>
+      </div>
+      <button id="openVocabBtn" class="vocab-open-btn">
+        <span>📒 生词本</span>
+        <span class="vocab-count" id="vocabCount">0</span>
+      </button>
+    </div>
+  </header>
+
+  <div id="catalogShade" class="catalog-shade"></div>
+  <div class="app-shell">
+    <!-- Left Sidebar: 144 Lessons Catalog -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="search-box">
+          <span class="search-icon">🔍</span>
+          <input id="lessonSearch" type="text" placeholder="搜索课号、英文或中文标题..." autocomplete="off" />
+        </div>
+        <div class="filter-tabs">
+          <button class="filter-tab active" data-filter="all">全部</button>
+          <button class="filter-tab" data-filter="odd">课文</button>
+          <button class="filter-tab" data-filter="even">练习</button>
+          <button class="filter-tab" data-filter="done">已学</button>
+        </div>
+      </div>
+      <div class="lesson-list" id="lessonList">
+        <div class="loading-placeholder">正在加载 144 课目录...</div>
+      </div>
+    </aside>
+
+    <!-- Main Study Workspace -->
+    <main class="main-content" id="mainContent">
+      <div class="lesson-container" id="lessonContainer">
+        <!-- Lesson Hero -->
+        <section class="lesson-hero">
+          <div class="hero-meta">
+            <span class="lesson-pill" id="lessonBadge">Lesson 1</span>
+            <span class="lesson-type-pill" id="lessonTypeBadge">课文精讲</span>
+            <div class="hero-nav-arrows">
+              <button id="prevLessonBtn" class="mini-btn" title="上一课">← 上一课</button>
+              <button id="nextLessonBtn" class="mini-btn" title="下一课">下一课 →</button>
+            </div>
+          </div>
+
+          <h2 class="lesson-title-en" id="lessonTitleEn">Loading...</h2>
+          <p class="lesson-title-zh" id="lessonTitleZh"></p>
+
+          <!-- Primary Controls Bar -->
+          <div class="control-bar">
+            <button id="playFullBtn" class="primary-btn">
+              <span class="btn-icon" id="playFullIcon">▶</span>
+              <span id="playFullLabel">朗读全文</span>
+            </button>
+            <button id="stopAudioBtn" class="secondary-btn" disabled>⏹ 停止</button>
+            <button id="loopToggleBtn" class="secondary-btn" title="开启后循环播放全文">🔁 循环: 关</button>
+            <button id="transToggleBtn" class="secondary-btn active" title="显示或隐藏参考译文">译文: 开</button>
+            <button id="viewPdfBtn" class="secondary-btn" title="查看原书扫描页面">📖 原书扫描</button>
+            <button id="markCompleteBtn" class="complete-btn">✓ 标记已学</button>
+          </div>
+
+          <!-- Listening Question Banner -->
+          <div class="question-banner hidden" id="questionBanner">
+            <button class="line-play-btn small" id="playQuestionBtn" title="朗读听力问题">🔊</button>
+            <div class="question-text">
+              <div class="question-en" id="questionEn"></div>
+              <div class="question-zh" id="questionZh"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Even-Lesson Illustrations (Scheme 1 & Scheme 2) -->
+        <section class="illus-section hidden" id="illusSection">
+          <div class="card-header-row">
+            <div>
+              <h3>🎨 课本情景插图</h3>
+              <p class="card-sub" id="illusSubText">看图练习本课句型</p>
+            </div>
+            <div class="illus-mode-switcher">
+              <button class="illus-mode-btn active" data-illus-mode="cards">图文点读</button>
+              <button class="illus-mode-btn" data-illus-mode="sheet">原书整图</button>
+            </div>
+          </div>
+          <div id="illusContent"></div>
+        </section>
+
+        <!-- Interactive Text Card -->
+        <section class="study-card">
+          <div class="card-header-row">
+            <h3>📖 交互式课文精读</h3>
+            <span class="hint-text">点单词听发音、查释义，点 🔊 听整句</span>
+          </div>
+          <div class="lines-list" id="linesList"></div>
+        </section>
+
+        <!-- Vocabulary & Usage Summary Below Text -->
+        <section class="study-card usage-section" id="usageSection">
+          <div class="card-header-row">
+            <div>
+              <h3>✨ 课文词汇与用法归纳</h3>
+              <p class="card-sub">结合本课生词、音标、常用搭配与课文例句系统整理</p>
+            </div>
+            <button id="addAllLessonWordsBtn" class="mini-btn accent-outline">+ 本课生词全部加入生词本</button>
+          </div>
+          <div class="usage-grid" id="usageGrid"></div>
+        </section>
+
+        <!-- Notes, Translation & Written Exercises Tabs -->
+        <section class="study-card detail-tabs-card">
+          <div class="detail-tabs">
+            <button class="detail-tab active" data-tab="notes">📝 课文注释</button>
+            <button class="detail-tab" data-tab="translation">🇨🇳 参考译文</button>
+            <button class="detail-tab" data-tab="exercises">✍️ 书面练习</button>
+          </div>
+          <div class="detail-panel" id="panel-notes"></div>
+          <div class="detail-panel hidden" id="panel-translation"></div>
+          <div class="detail-panel hidden" id="panel-exercises"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Floating Word Dictionary Popover -->
+  <div class="word-popover hidden" id="wordPopover" role="dialog" aria-label="单词详情">
+    <div class="popover-header">
+      <div class="popover-word-row">
+        <span class="popover-word" id="popWord">handbag</span>
+        <span class="popover-pos" id="popPos">n.</span>
+      </div>
+      <button class="popover-close" id="popClose" aria-label="关闭">✕</button>
+    </div>
+
+    <div class="popover-phonetics">
+      <button class="ipa-chip" id="popPlayZh" title="中式女声朗读">
+        <span class="ipa-tag">中式</span>
+        <span class="ipa-icon">🔊</span>
+      </button>
+      <button class="ipa-chip" id="popPlayUk" title="英式女声朗读">
+        <span class="ipa-tag">英</span>
+        <span class="ipa-val" id="popUk">/ˈhændbæɡ/</span>
+        <span class="ipa-icon">🔊</span>
+      </button>
+      <button class="ipa-chip" id="popPlayUs" title="美式女声朗读">
+        <span class="ipa-tag">美</span>
+        <span class="ipa-val" id="popUs">/ˈhændbæɡ/</span>
+        <span class="ipa-icon">🔊</span>
+      </button>
+    </div>
+
+    <div class="popover-defs" id="popDefs"></div>
+    <div class="popover-phrases hidden" id="popPhrases"></div>
+    <div class="popover-forms hidden" id="popForms"></div>
+
+    <div class="popover-actions">
+      <button id="popVocabBtn" class="popover-vocab-btn">+ 加入生词本</button>
+    </div>
+  </div>
+
+  <!-- Slide-over Vocabulary Notebook Drawer -->
+  <div class="drawer-backdrop hidden" id="vocabBackdrop"></div>
+  <aside class="vocab-drawer hidden" id="vocabDrawer" aria-label="我的生词本">
+    <div class="drawer-header">
+      <div>
+        <h2>📒 我的生词本</h2>
+        <span class="drawer-sub" id="vocabSummaryText">共 0 个生词</span><div class="drawer-sub">进度和生词仅保存在当前浏览器</div>
+      </div>
+      <button class="icon-btn" id="closeVocabBtn" aria-label="关闭生词本">✕</button>
+    </div>
+
+    <div class="drawer-mode-tabs">
+      <button class="drawer-tab active" data-mode="list">词表管理</button>
+      <button class="drawer-tab" data-mode="quiz">🎴 闪卡与听写自测</button>
+    </div>
+
+    <!-- Mode 1: Vocab List -->
+    <div id="vocabListView" class="drawer-body">
+      <div class="vocab-toolbar">
+        <input id="vocabSearchInput" type="text" placeholder="搜索生词或释义..." />
+        <select id="vocabStatusFilter">
+          <option value="all">全部状态</option>
+          <option value="new">未掌握</option>
+          <option value="learning">学习中</option>
+          <option value="mastered">已掌握</option>
+        </select>
+        <button id="exportVocabBtn" class="mini-btn" title="导出 CSV">导出</button>
+      </div>
+      <div class="vocab-items" id="vocabItems"></div>
+    </div>
+
+    <!-- Mode 2: Flashcard / Listening Quiz -->
+    <div id="vocabQuizView" class="drawer-body hidden">
+      <div class="quiz-box" id="quizBox"></div>
+    </div>
+  </aside>
+
+  <!-- Original PDF Page Preview Modal -->
+  <div class="modal-backdrop hidden" id="pdfModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="pdfModalTitle">原书扫描页对照</h3>
+        <button class="icon-btn" id="closePdfModal">✕</button>
+      </div>
+      <div class="modal-body" id="pdfModalBody"></div>
+    </div>
+  </div>
+
+  <audio id="reader" playsinline webkit-playsinline preload="none"></audio>
+  <button id="floatingStop" class="hidden">■ 停止朗读</button>
+  <button id="retryAudio" class="hidden">▶ 点此重新播放</button>
+  <div class="toast hidden" id="toast" role="status"></div>
+
+  <script src="./static/storage.js"></script>
+  <script src="./static/app.js"></script>
+</body>
+</html>
